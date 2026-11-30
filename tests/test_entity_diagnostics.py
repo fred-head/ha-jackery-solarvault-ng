@@ -217,23 +217,19 @@ def test_primary_classifications_and_registry_runtime_inventory_are_disjoint(
     }
 
 
-@pytest.mark.parametrize(
-    ("device_serials", "expected_listener_count"),
-    (
-        (("HOST",), 1),
-        (("HOST", "BP2500-A", "BP2500-B"), 3),
-    ),
-)
-def test_registered_cloud_firmware_entities_use_the_monitor_listener_source(
+@pytest.mark.parametrize("expansion_battery_count", range(5))
+def test_registered_cloud_firmware_entities_scale_with_expansion_batteries(
     hass,
     coordinator,
-    device_serials: tuple[str, ...],
-    expected_listener_count: int,
+    expansion_battery_count: int,
 ) -> None:
-    entry = _entry(hass, "cloud-listeners")
+    entry = _entry(hass, f"cloud-listeners-{expansion_battery_count}")
     monitor = _FakeCloudFirmwareMonitor()
     coordinator._cloud_firmware_monitor = monitor
     coordinator._sensors = {}
+    device_serials = ("HOST",) + tuple(
+        f"BP2500-{index + 1}" for index in range(expansion_battery_count)
+    )
     entities = []
     for serial in device_serials:
         unique_id = f"jackery_{serial.lower().replace('-', '_')}_cloud_firmware"
@@ -243,61 +239,105 @@ def test_registered_cloud_firmware_entities_use_the_monitor_listener_source(
     _set_platforms(hass, entry, [_platform(entry, "sensor", entities)])
 
     diagnostics = _registry_inputs(hass, entry, coordinator)
+    expected_listener_count = expansion_battery_count + 1
 
+    assert monitor.listener_count == expected_listener_count
     assert diagnostics.runtime_entity_count == expected_listener_count
-    assert diagnostics.runtime_listener_counts == {
-        "mqtt": 0,
-        "http": 0,
-        "cloud_firmware": expected_listener_count,
-    }
+    assert diagnostics.runtime_listener_counts["cloud_firmware"] == expected_listener_count
     assert diagnostics.expected_non_listener_count == 0
     assert diagnostics.missing_coordinator_listener_count == 0
-    assert not any(
-        detail["issue"] == "orphaned_cloud_firmware_listener"
-        for detail in diagnostics.consistency_details
-    )
     assert diagnostics.mismatch_count == 0
 
 
-@pytest.mark.parametrize("registration", ("absent", "removed", "wrong_monitor"))
-def test_missing_or_wrong_cloud_firmware_monitor_registration_is_a_mismatch(
+def test_cloud_firmware_listener_count_tracks_dynamic_child_add_remove(
     hass,
     coordinator,
-    registration: str,
 ) -> None:
-    entry = _entry(hass, f"cloud-{registration}")
-    expected_monitor = _FakeCloudFirmwareMonitor()
-    coordinator._cloud_firmware_monitor = expected_monitor
+    entry = _entry(hass, "cloud-dynamic-children")
+    monitor = _FakeCloudFirmwareMonitor()
+    coordinator._cloud_firmware_monitor = monitor
     coordinator._sensors = {}
-    entity_monitor = (
-        _FakeCloudFirmwareMonitor()
-        if registration == "wrong_monitor"
-        else expected_monitor
-    )
-    entity = _CloudFirmwareRuntimeEntity(
-        _registry_entity(
-            hass,
-            entry,
-            "sensor",
-            f"jackery_host_{registration}_cloud_firmware",
-        ).entity_id,
-        entity_monitor,
-        subscribe=registration != "absent",
-    )
-    if registration == "removed":
+    platform = _platform(entry, "sensor", [])
+    _set_platforms(hass, entry, [platform])
+
+    def add_cloud_sensor(serial: str) -> _CloudFirmwareRuntimeEntity:
+        unique_id = f"jackery_{serial.lower().replace('-', '_')}_cloud_firmware"
+        record = _registry_entity(hass, entry, "sensor", unique_id)
+        hass.states.async_set(record.entity_id, "1.6.0")
+        entity = _CloudFirmwareRuntimeEntity(record.entity_id, monitor)
+        platform.entities[entity.entity_id] = entity
+        return entity
+
+    def assert_count(expected: int) -> None:
+        assert monitor.listener_count == expected
+        diagnostics = _registry_inputs(hass, entry, coordinator)
+        assert diagnostics.runtime_listener_counts["cloud_firmware"] == expected
+        assert diagnostics.runtime_entity_count == expected
+        assert diagnostics.missing_coordinator_listener_count == 0
+        assert diagnostics.mismatch_count == 0
+
+    host_entity = add_cloud_sensor("HOST")
+    assert_count(1)
+
+    battery_entities = []
+    for index in range(4):
+        battery_entities.append(add_cloud_sensor(f"BP2500-{index + 1}"))
+        assert_count(2 + index)
+
+    while battery_entities:
+        entity = battery_entities.pop()
         assert entity._remove_listener is not None
         entity._remove_listener()
-    hass.states.async_set(entity.entity_id, "1.6.0")
-    _set_platforms(hass, entry, [_platform(entry, "sensor", [entity])])
+        platform.entities.pop(entity.entity_id)
+        er.async_get(hass).async_remove(entity.entity_id)
+        hass.states.async_remove(entity.entity_id)
+        assert_count(1 + len(battery_entities))
+
+    assert host_entity.entity_id in platform.entities
+
+
+@pytest.mark.parametrize("expansion_battery_count", (0, 4))
+@pytest.mark.parametrize("registration", ("absent", "removed", "wrong_monitor"))
+def test_missing_or_wrong_cloud_firmware_callback_is_visible_at_any_device_count(
+    hass,
+    coordinator,
+    expansion_battery_count: int,
+    registration: str,
+) -> None:
+    entry = _entry(hass, f"cloud-{registration}-{expansion_battery_count}")
+    expected_monitor = _FakeCloudFirmwareMonitor()
+    wrong_monitor = _FakeCloudFirmwareMonitor()
+    coordinator._cloud_firmware_monitor = expected_monitor
+    coordinator._sensors = {}
+    device_serials = ("HOST",) + tuple(
+        f"BP2500-{index + 1}" for index in range(expansion_battery_count)
+    )
+    faulty_serial = device_serials[-1]
+    entities = []
+    for serial in device_serials:
+        unique_id = f"jackery_{serial.lower().replace('-', '_')}_cloud_firmware"
+        record = _registry_entity(hass, entry, "sensor", unique_id)
+        hass.states.async_set(record.entity_id, "1.6.0")
+        faulty = serial == faulty_serial
+        entity_monitor = wrong_monitor if faulty and registration == "wrong_monitor" else expected_monitor
+        entity = _CloudFirmwareRuntimeEntity(
+            record.entity_id,
+            entity_monitor,
+            subscribe=not (faulty and registration == "absent"),
+        )
+        if faulty and registration == "removed":
+            assert entity._remove_listener is not None
+            entity._remove_listener()
+        entities.append(entity)
+    _set_platforms(hass, entry, [_platform(entry, "sensor", entities)])
 
     diagnostics = _registry_inputs(hass, entry, coordinator)
+    expected_registered_count = len(device_serials) - 1
 
-    assert diagnostics.runtime_listener_counts["cloud_firmware"] == 0
+    assert expected_monitor.listener_count == expected_registered_count
+    assert wrong_monitor.listener_count == (registration == "wrong_monitor")
+    assert diagnostics.runtime_listener_counts["cloud_firmware"] == expected_registered_count
     assert diagnostics.missing_coordinator_listener_count == 1
-    assert not any(
-        detail["issue"] == "orphaned_cloud_firmware_listener"
-        for detail in diagnostics.consistency_details
-    )
     assert diagnostics.mismatch_count == 1
     assert diagnostics.consistency_details == (
         {
@@ -309,29 +349,31 @@ def test_missing_or_wrong_cloud_firmware_monitor_registration_is_a_mismatch(
     )
 
 
+@pytest.mark.parametrize("orphan_listener_count", (1, 2))
 def test_monitor_without_a_runtime_cloud_firmware_entity_is_reported_as_orphaned(
     hass,
     coordinator,
+    orphan_listener_count: int,
 ) -> None:
     entry = _entry(hass, "orphaned-cloud-listener")
     monitor = _FakeCloudFirmwareMonitor()
-    monitor.async_add_listener(lambda _serial: None)
-    monitor.async_add_listener(lambda _serial: None)
+    for _index in range(orphan_listener_count):
+        monitor.async_add_listener(lambda _serial: None)
     coordinator._cloud_firmware_monitor = monitor
     coordinator._sensors = {}
 
     diagnostics = _registry_inputs(hass, entry, coordinator)
 
     assert diagnostics.runtime_entity_count == 0
-    assert diagnostics.runtime_listener_counts["cloud_firmware"] == 2
+    assert diagnostics.runtime_listener_counts["cloud_firmware"] == orphan_listener_count
     assert diagnostics.missing_coordinator_listener_count == 0
-    assert diagnostics.mismatch_count == 2
+    assert diagnostics.mismatch_count == orphan_listener_count
     assert diagnostics.consistency_details == (
         {
             "issue": "orphaned_cloud_firmware_listener",
             "platform": "sensor",
             "key": "cloud_firmware",
-            "count": 2,
+            "count": orphan_listener_count,
         },
     )
 
