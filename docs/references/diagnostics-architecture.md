@@ -77,6 +77,7 @@ physical state.
 | Coordinator host fields | `_device_sn`, `_device_type`, `_soft_ver`, configured topic/token/host inputs | Current host identity and captured metadata | Export host alias, identity origin, validated device type/model and a bounded firmware value | Never export serial, token, MQTT host or topic prefix; firmware is untrusted text |
 | Coordinator reauth and migration fields | `_reauth_started`, `_child_migration` | Current HA workflow guard and child-identity safety result | Export guard boolean and aggregate conflict counts/categories | Do not export entry/entity IDs, serials, protected sets or existing hash references |
 | Coordinator listener/callback fields | `_sensors`, dynamic-add callbacks | HA runtime references, not the full entity registry | At most aggregate callback-capability/listener counts for consistency checks | Never serialize entities, listener keys, unique IDs or callback objects |
+| Cloud Firmware Monitor listeners | Registered callbacks for cloud firmware entities | Read-only callback count and exact membership checks for a runtime entity's own update callback | Never export callback objects or inspect credentials, records, cloud responses, or task state |
 | Coordinator task/lifecycle fields | `_data_task`, `_smartmeter_http_task`, `_subscribed`, `_poll_105_counter`, lifecycle lock | Application lifecycle and scheduling state | Export normalized task/lifecycle enums and configured cadence | `_subscribed` means startup completed, not broker connected; lock/counter internals are not exported |
 | Coordinator HTTP creation state | `_http_sm_sensor_sns_created` | Set of meter serials whose HTTP entity sets were created | Export alias count/list and duplicate-prevention state | Serial values require the same child alias map |
 | MQTT transport | Per-instance unsubscribe callbacks and their count | Authoritative ownership of active HA MQTT listener handles | Export owned-handle count only | Handles are not connectivity, broker health or successful subscription delivery |
@@ -139,8 +140,10 @@ health
 
 Every field is explicitly declared by the snapshot schema. The cause-oriented
 entity classification is schema version 3; schema version 4 adds bounded
-unknown-command records to opt-in Protocol Discovery. Version 2 consumers must
-account for the entity health and registry/runtime fields added in version 3. Missing information uses
+unknown-command records to opt-in Protocol Discovery. Schema version 5 adds
+Cloud Firmware Monitor listener counts and an orphan-listener consistency
+finding. Version 2 consumers must account for the entity health and
+registry/runtime fields added in version 3. Missing information uses
 `null`, an empty collection or the fixed enum `unknown`; it is never guessed as
 healthy. Booleans and numbers keep their types. Non-finite numbers are rejected.
 Absolute wall-clock times are converted to rounded, non-negative ages.
@@ -160,7 +163,7 @@ only an input-adapter change, not a diagnostics schema change.
 | `freshness` | Runtime clocks plus discovery timers | host age/stale/ever-received; per-child alias, activity age, availability, missing age and retention policy | fixed availability and missing-state reason codes using existing timeout policy | Absolute timestamps, per-field age claims, serial-keyed mappings |
 | `children` | Discovery membership joined to allowlisted cache classification | child alias; fixed family/model enums; numeric `devType`/`subType` when type-safe; fixed cache-container tokens; known/expansion flags; communication mode/state when type-safe | deterministic family and safe measurement-presence flags | Serial, name/scanName, IP, complete child dictionary, arbitrary metadata, writable capability inferred from unknown types |
 | `smartmeter` | Child classifications, HTTP options/task and passive HTTP observation | MQTT SmartMeter aliases/count; HTTP enabled/task; target alias; created-set aliases/count; interval/timeout/threshold; last attempt/success ages; failure count; fixed last-outcome enum | `target_discovered`, source replacement state and bounded HTTP health status | IP, URL, serial, raw response, HTTP entity values, exception text; claim that an HTTP task or created entity means reachable |
-| `entities` | HA entity/device registries, runtime entity platforms and state machine, scoped to the config entry | registry and enabled counts; raw HA state buckets; one primary cause classification per registry entity; bounded safe details for non-available classifications; device counts; runtime entity, MQTT listener, and HTTP listener counts; registry/runtime consistency categories | mutually exclusive `available`, `disabled`, `expected_no_data`, `expected_inactive`, `pending_initialization`, `unexpected_unknown`, and `unexpected_unavailable` counts; corrected mismatch count | Entity/device/registry IDs, unique IDs, names, areas, state values, attributes, `raw_data` |
+| `entities` | HA entity/device registries, runtime entity platforms and state machine, scoped to the config entry | registry and enabled counts; raw HA state buckets; one primary cause classification per registry entity; bounded safe details for non-available classifications; device counts; runtime entity, MQTT, HTTP, and Cloud Firmware listener counts; missing and orphaned listener consistency details; registry/runtime consistency categories | mutually exclusive `available`, `disabled`, `expected_no_data`, `expected_inactive`, `pending_initialization`, `unexpected_unknown`, and `unexpected_unavailable` counts; corrected mismatch count | Entity/device/registry IDs, unique IDs, names, areas, state values, attributes, `raw_data` |
 | `health` | Pure summary derived from the other sections | overall fixed enum; sorted fixed reason-code list; reauth guard; migration block-all flag, blocked-child count and conflict-category counts | `ok`, `degraded`, `unavailable` or `unknown` from documented reason precedence | Free-form reason text, exception strings, credentials, identities, claims of command confirmation or broker connectivity |
 
 ### 4.3 Entity health and registry/runtime consistency
@@ -199,12 +202,24 @@ objects plus coordinator listener objects, joined by exact runtime `entity_id`
 only inside the adapter. `expected_non_listener_entities` counts registered
 button entities that correctly have no coordinator update listener. A missing
 runtime object, extra runtime object, unresolved identity, or missing required
-sensor/control listener is reported separately. MQTT and HTTP listener counts
-remain capability counts and are not used as a substitute for platform entity
-counts. `mismatch_count` is the sum of those four actionable consistency
-categories; expected non-listener entities and disabled registry rows do not
-increase it. Pending platform initialization is excluded from missing-runtime
-counts until setup completes. All details are bounded and omit entity identity.
+update listener is reported separately. `runtime_listener_counts` reports the
+actual MQTT coordinator, HTTP coordinator, and Cloud Firmware Monitor callback
+counts. Cloud Firmware sensors are satisfied only when the entity references
+this config entry's monitor and that monitor confirms the entity's exact update
+callback is registered. A monitor's existence alone does not satisfy a sensor.
+The read-only check exposes only callback membership and aggregate count; it
+does not trigger cloud requests or expose callback objects.
+
+The legacy `missing_coordinator_listeners` field counts required update
+listeners across these sources. An `orphaned_cloud_firmware_listener`
+consistency detail reports monitor callbacks that no live runtime Cloud
+Firmware entity owns, such as a callback retained after entity removal; its
+group count is the number of orphaned callbacks. `mismatch_count` includes
+missing and orphaned listeners with the existing missing-runtime,
+unregistered-runtime, and unresolved-identity categories. Expected buttons,
+and a disabled monitor with no Cloud Firmware entities, do not increase it.
+Pending platform initialization is excluded from missing-runtime counts until
+setup completes. All details are bounded and omit entity identity.
 
 `workMode` is the classification input. The established protocol normalizer
 may populate it from `workModel` for the known Type-106 selector alias; the
@@ -550,7 +565,8 @@ match runtime objects and retrieve a state; the adapter reads only normalized
 state strings and never reads attributes, including `raw_data`. Registry IDs,
 identities, names, labels and areas are not passed to P3.1. Schema version 3
 records these added fields and the corrected `mismatch_count` semantics; version
-4 adds the discovery command subsection.
+4 adds the discovery command subsection; version 5 records Cloud Firmware
+listener counts and orphan-listener consistency.
 
 Coordinator application state is normalized from the config-entry state and
 the existing `_subscribed` application flag. MQTT and HTTP tasks become only

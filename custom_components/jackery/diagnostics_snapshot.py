@@ -14,7 +14,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Final, NotRequired, TypedDict
 
-DIAGNOSTICS_SCHEMA_VERSION: Final = 4
+DIAGNOSTICS_SCHEMA_VERSION: Final = 5
 MAX_CHILDREN: Final = 100
 MAX_ENTITY_DETAILS: Final = 32
 MAX_SNAPSHOT_BYTES: Final = 64 * 1024
@@ -148,6 +148,7 @@ _ENTITY_DETAIL_KEYS: Final = frozenset(
         "wifi_signal",
         "wifi_signal_quality",
         "wifi_ssid",
+        "cloud_firmware",
     }
 )
 _ENTITY_MISMATCH_KINDS: Final = frozenset(
@@ -156,10 +157,11 @@ _ENTITY_MISMATCH_KINDS: Final = frozenset(
         "unregistered_runtime_entity",
         "unresolved_identity",
         "missing_coordinator_listener",
+        "orphaned_cloud_firmware_listener",
     }
 )
 _DEVICE_ROLES: Final = ("child", "host")
-_LISTENER_KINDS: Final = ("http", "mqtt")
+_LISTENER_KINDS: Final = ("mqtt", "http", "cloud_firmware")
 _MIGRATION_CATEGORIES: Final = frozenset(
     {
         "ambiguous-entity-device-link",

@@ -63,6 +63,47 @@ def _set_platforms(hass, entry, platforms) -> None:
     )
 
 
+class _FakeCloudFirmwareMonitor:
+    def __init__(self) -> None:
+        self._listeners: set[object] = set()
+
+    @property
+    def listener_count(self) -> int:
+        return len(self._listeners)
+
+    def has_listener(self, listener: object) -> bool:
+        return listener in self._listeners
+
+    def async_add_listener(self, listener: object):
+        self._listeners.add(listener)
+
+        def remove_listener() -> None:
+            self._listeners.discard(listener)
+
+        return remove_listener
+
+
+class _CloudFirmwareRuntimeEntity:
+    def __init__(
+        self,
+        entity_id: str,
+        monitor: _FakeCloudFirmwareMonitor,
+        *,
+        subscribe: bool = True,
+    ) -> None:
+        self.entity_id = entity_id
+        self._sensor_id = "cloud_firmware"
+        self._monitor = monitor
+        self._remove_listener = (
+            monitor.async_add_listener(self._handle_monitor_update)
+            if subscribe
+            else None
+        )
+
+    def _handle_monitor_update(self, _serial: str) -> None:
+        return
+
+
 def test_primary_classifications_and_registry_runtime_inventory_are_disjoint(
     hass, coordinator
 ) -> None:
@@ -152,7 +193,11 @@ def test_primary_classifications_and_registry_runtime_inventory_are_disjoint(
     }
     assert diagnostics.enabled_registry_entities == 8
     assert diagnostics.runtime_entity_count == 8
-    assert diagnostics.runtime_listener_counts == {"mqtt": 3, "http": 1}
+    assert diagnostics.runtime_listener_counts == {
+        "mqtt": 3,
+        "http": 1,
+        "cloud_firmware": 0,
+    }
     assert diagnostics.expected_non_listener_count == 1
     assert diagnostics.missing_runtime_count == 2
     assert diagnostics.unregistered_runtime_count == 1
@@ -170,6 +215,169 @@ def test_primary_classifications_and_registry_runtime_inventory_are_disjoint(
         "unexpected_unknown",
         "unexpected_unavailable",
     }
+
+
+@pytest.mark.parametrize(
+    ("device_serials", "expected_listener_count"),
+    (
+        (("HOST",), 1),
+        (("HOST", "BP2500-A", "BP2500-B"), 3),
+    ),
+)
+def test_registered_cloud_firmware_entities_use_the_monitor_listener_source(
+    hass,
+    coordinator,
+    device_serials: tuple[str, ...],
+    expected_listener_count: int,
+) -> None:
+    entry = _entry(hass, "cloud-listeners")
+    monitor = _FakeCloudFirmwareMonitor()
+    coordinator._cloud_firmware_monitor = monitor
+    coordinator._sensors = {}
+    entities = []
+    for serial in device_serials:
+        unique_id = f"jackery_{serial.lower().replace('-', '_')}_cloud_firmware"
+        record = _registry_entity(hass, entry, "sensor", unique_id)
+        hass.states.async_set(record.entity_id, "1.6.0")
+        entities.append(_CloudFirmwareRuntimeEntity(record.entity_id, monitor))
+    _set_platforms(hass, entry, [_platform(entry, "sensor", entities)])
+
+    diagnostics = _registry_inputs(hass, entry, coordinator)
+
+    assert diagnostics.runtime_entity_count == expected_listener_count
+    assert diagnostics.runtime_listener_counts == {
+        "mqtt": 0,
+        "http": 0,
+        "cloud_firmware": expected_listener_count,
+    }
+    assert diagnostics.expected_non_listener_count == 0
+    assert diagnostics.missing_coordinator_listener_count == 0
+    assert not any(
+        detail["issue"] == "orphaned_cloud_firmware_listener"
+        for detail in diagnostics.consistency_details
+    )
+    assert diagnostics.mismatch_count == 0
+
+
+@pytest.mark.parametrize("registration", ("absent", "removed", "wrong_monitor"))
+def test_missing_or_wrong_cloud_firmware_monitor_registration_is_a_mismatch(
+    hass,
+    coordinator,
+    registration: str,
+) -> None:
+    entry = _entry(hass, f"cloud-{registration}")
+    expected_monitor = _FakeCloudFirmwareMonitor()
+    coordinator._cloud_firmware_monitor = expected_monitor
+    coordinator._sensors = {}
+    entity_monitor = (
+        _FakeCloudFirmwareMonitor()
+        if registration == "wrong_monitor"
+        else expected_monitor
+    )
+    entity = _CloudFirmwareRuntimeEntity(
+        _registry_entity(
+            hass,
+            entry,
+            "sensor",
+            f"jackery_host_{registration}_cloud_firmware",
+        ).entity_id,
+        entity_monitor,
+        subscribe=registration != "absent",
+    )
+    if registration == "removed":
+        assert entity._remove_listener is not None
+        entity._remove_listener()
+    hass.states.async_set(entity.entity_id, "1.6.0")
+    _set_platforms(hass, entry, [_platform(entry, "sensor", [entity])])
+
+    diagnostics = _registry_inputs(hass, entry, coordinator)
+
+    assert diagnostics.runtime_listener_counts["cloud_firmware"] == 0
+    assert diagnostics.missing_coordinator_listener_count == 1
+    assert not any(
+        detail["issue"] == "orphaned_cloud_firmware_listener"
+        for detail in diagnostics.consistency_details
+    )
+    assert diagnostics.mismatch_count == 1
+    assert diagnostics.consistency_details == (
+        {
+            "issue": "missing_coordinator_listener",
+            "platform": "sensor",
+            "key": "cloud_firmware",
+            "count": 1,
+        },
+    )
+
+
+def test_monitor_without_a_runtime_cloud_firmware_entity_is_reported_as_orphaned(
+    hass,
+    coordinator,
+) -> None:
+    entry = _entry(hass, "orphaned-cloud-listener")
+    monitor = _FakeCloudFirmwareMonitor()
+    monitor.async_add_listener(lambda _serial: None)
+    monitor.async_add_listener(lambda _serial: None)
+    coordinator._cloud_firmware_monitor = monitor
+    coordinator._sensors = {}
+
+    diagnostics = _registry_inputs(hass, entry, coordinator)
+
+    assert diagnostics.runtime_entity_count == 0
+    assert diagnostics.runtime_listener_counts["cloud_firmware"] == 2
+    assert diagnostics.missing_coordinator_listener_count == 0
+    assert diagnostics.mismatch_count == 2
+    assert diagnostics.consistency_details == (
+        {
+            "issue": "orphaned_cloud_firmware_listener",
+            "platform": "sensor",
+            "key": "cloud_firmware",
+            "count": 2,
+        },
+    )
+
+
+@pytest.mark.parametrize("source", ("mqtt", "http"))
+def test_missing_mqtt_or_http_coordinator_subscription_stays_visible(
+    hass,
+    coordinator,
+    source: str,
+) -> None:
+    entry = _entry(hass, f"missing-{source}")
+    record = _registry_entity(hass, entry, "sensor", f"jackery_host_{source}_energy")
+    entity = _entity(record.entity_id, key="ct_import_energy", callback=source)
+    hass.states.async_set(record.entity_id, "10")
+    _set_platforms(hass, entry, [_platform(entry, "sensor", [entity])])
+    coordinator._sensors = {}
+    coordinator._cloud_firmware_monitor = None
+
+    diagnostics = _registry_inputs(hass, entry, coordinator)
+
+    assert diagnostics.runtime_listener_counts[source] == 0
+    assert diagnostics.missing_coordinator_listener_count == 1
+    assert diagnostics.mismatch_count == 1
+
+
+def test_disabled_cloud_firmware_monitor_does_not_invent_listener_counts(
+    hass,
+    coordinator,
+) -> None:
+    entry = _entry(hass, "cloud-disabled")
+    coordinator._cloud_firmware_monitor = None
+    coordinator._sensors = {}
+
+    diagnostics = _registry_inputs(hass, entry, coordinator)
+
+    assert diagnostics.runtime_listener_counts == {
+        "mqtt": 0,
+        "http": 0,
+        "cloud_firmware": 0,
+    }
+    assert diagnostics.missing_coordinator_listener_count == 0
+    assert not any(
+        detail["issue"] == "orphaned_cloud_firmware_listener"
+        for detail in diagnostics.consistency_details
+    )
+    assert diagnostics.mismatch_count == 0
 
 
 @pytest.mark.parametrize("mode", [2, 7, 8])

@@ -126,7 +126,7 @@ _CHILD_METER_FIELDS: Final = _CHILD_COMMON_FIELDS | frozenset(
         "BphasePw", "CphasePw", "TphasePw", "aPhaseEgy", "bPhaseEgy",
         "cPhaseEgy", "tPhaseEgy", "anPhaseEgy", "bnPhaseEgy", "cnPhaseEgy",
         "tnPhaseEgy", "AphaseEgy", "BphaseEgy", "CphaseEgy", "TphaseEgy",
-        "inPw", "outPw", "wip",
+        "inPw", "outPw", "wip", "funForm", "schePhase",
     }
 )
 _CHILD_COLLECTOR_FIELDS: Final = _CHILD_COMMON_FIELDS | frozenset(
@@ -202,6 +202,7 @@ _CHILD_EXPECTED_TYPES: Final[dict[str, str | frozenset[str]]] = {
     **_COMMON_EXPECTED_TYPES,
     "name": "string", "scanName": "string", "commMode": "integer", "commState": "integer",
     "switchSta": "integer", "sysSwitch": "integer",
+    "funForm": "integer", "schePhase": "integer",
     **dict.fromkeys(_ENERGY_NUMERIC_FIELDS, _NUMERIC_TYPES),
 }
 _EXPECTED_ENVELOPE_TYPES: Final = {"type": "integer", "body": "object"}
@@ -598,7 +599,7 @@ class ProtocolDiscoveryState:
         if type23:
             if dev_type == 1 and sub_type == 0:
                 return _CHILD_EXPANSION_FIELDS, _CHILD_EXPECTED_TYPES
-            if dev_type == 3 and sub_type == 5:
+            if dev_type == 3 and sub_type in {2, 5}:
                 return _TYPE23_SMARTMETER_FIELDS, _CHILD_EXPECTED_TYPES
             return _CHILD_COMMON_FIELDS, _COMMON_EXPECTED_TYPES
         if not type23 and dev_type == 1 and container in {"plug", "plugs", "socket", "sockets"}:

@@ -7,6 +7,17 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+### Fixed
+
+- Correct Protocol Discovery's Shelly Pro 3EM contracts: recognize integer
+  `funForm` and `schePhase` on Type-101 children and the existing eight-field
+  Type-23 energy set for `devType=3`, `subType=2`, while retaining field,
+  type, subtype, and message-context checks.
+- Count verified Cloud Firmware Monitor callbacks as a distinct entity
+  update source; report missing subscriptions and callbacks without a live
+  entity. Diagnostics schema version 5 adds aggregate listener counts without
+  initiating cloud requests.
+
 ## [3.1.2] - 2026-11-28
 
 ### Fixed
