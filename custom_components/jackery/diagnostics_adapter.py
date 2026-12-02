@@ -19,6 +19,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import DATA_ENTITY_PLATFORM
 
 from . import DOMAIN
+from .button import JackeryRebootButton
 from .devices.classification import (
     ClassificationContext,
     DeviceFamily,
@@ -587,6 +588,7 @@ _SAFE_ENTITY_KEYS = frozenset(
         "work_mode",
         "work_mode_select",
         "cloud_firmware",
+        "reboot",
     }
 )
 _WIFI_ENTITY_KEYS_WITH_NO_SAMPLE = frozenset({"wifi_signal"})
@@ -753,6 +755,7 @@ def _registry_inputs(
             "disabled": 0,
             "expected_no_data": 0,
             "expected_inactive": 0,
+            "expected_no_action": 0,
             "integration_inactive": 0,
             "pending_initialization": 0,
             "unexpected_unknown": 0,
@@ -775,6 +778,14 @@ def _registry_inputs(
             expected = _entity_expected_classification(entity_key, cache)
             if expected is not None:
                 classification = expected
+            elif (
+                state_bucket == "unknown"
+                and registry_entry.domain == "button"
+                and entity_key == "reboot"
+                and isinstance(runtime_entity, JackeryRebootButton)
+                and not is_initializing(registry_entry)
+            ):
+                classification = "expected_no_action"
             elif is_initializing(registry_entry):
                 classification = "pending_initialization"
             elif state_bucket == "unknown":

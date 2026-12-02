@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import DATA_ENTITY_PLATFORM
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.jackery import DOMAIN
+from custom_components.jackery.button import JackeryRebootButton
 from custom_components.jackery.diagnostics_adapter import _registry_inputs
 
 
@@ -61,6 +62,22 @@ def _set_platforms(hass, entry, platforms) -> None:
     hass.data[DATA_ENTITY_PLATFORM][DOMAIN].extend(
         platform for platform in platforms if platform.config_entry is entry
     )
+
+
+def _reboot_entity(hass, entry, coordinator, *, state: str = "unknown", disabled_by=None):
+    button = JackeryRebootButton(coordinator, entry.entry_id)
+    unique_id = button.unique_id
+    assert unique_id is not None
+    record = _registry_entity(
+        hass,
+        entry,
+        "button",
+        unique_id,
+        disabled_by=disabled_by,
+    )
+    button.entity_id = record.entity_id
+    hass.states.async_set(record.entity_id, state)
+    return record, button
 
 
 class _FakeCloudFirmwareMonitor:
@@ -181,6 +198,7 @@ def test_primary_classifications_and_registry_runtime_inventory_are_disjoint(
         "disabled": 2,
         "expected_no_data": 1,
         "expected_inactive": 1,
+        "expected_no_action": 0,
         "integration_inactive": 0,
         "pending_initialization": 0,
         "unexpected_unknown": 1,
@@ -420,6 +438,183 @@ def test_disabled_cloud_firmware_monitor_does_not_invent_listener_counts(
         for detail in diagnostics.consistency_details
     )
     assert diagnostics.mismatch_count == 0
+
+
+def test_never_pressed_reboot_button_unknown_is_expected_without_listener(
+    hass,
+    coordinator,
+) -> None:
+    entry = _entry(hass, "reboot-never-pressed")
+    coordinator._device_sn = "REBOOT_SERIAL_CANARY"
+    coordinator._sensors = {}
+    _record, button = _reboot_entity(hass, entry, coordinator)
+
+    assert button.state is None
+    _set_platforms(hass, entry, [_platform(entry, "button", [button])])
+
+    diagnostics = _registry_inputs(hass, entry, coordinator)
+
+    assert diagnostics.registry_total == 1
+    assert sum(diagnostics.classification_counts.values()) == diagnostics.registry_total
+    assert diagnostics.classification_counts == {
+        "available": 0,
+        "disabled": 0,
+        "expected_no_data": 0,
+        "expected_inactive": 0,
+        "expected_no_action": 1,
+        "integration_inactive": 0,
+        "pending_initialization": 0,
+        "unexpected_unknown": 0,
+        "unexpected_unavailable": 0,
+    }
+    assert diagnostics.state_counts == {"unknown": 1}
+    assert diagnostics.classification_details == (
+        {
+            "classification": "expected_no_action",
+            "platform": "button",
+            "key": "reboot",
+            "count": 1,
+        },
+    )
+    assert diagnostics.runtime_listener_counts == {
+        "mqtt": 0,
+        "http": 0,
+        "cloud_firmware": 0,
+    }
+    assert diagnostics.runtime_entity_count == 1
+    assert diagnostics.expected_non_listener_count == 1
+    assert diagnostics.missing_runtime_count == 0
+    assert diagnostics.missing_coordinator_listener_count == 0
+    assert diagnostics.mismatch_count == 0
+    assert "REBOOT_SERIAL_CANARY" not in repr(diagnostics.classification_details)
+
+
+def test_reboot_button_with_restored_last_press_state_is_available(hass, coordinator) -> None:
+    entry = _entry(hass, "reboot-pressed")
+    coordinator._sensors = {}
+    _record, button = _reboot_entity(
+        hass,
+        entry,
+        coordinator,
+        state="2026-12-01T10:12:34+00:00",
+    )
+    _set_platforms(hass, entry, [_platform(entry, "button", [button])])
+
+    diagnostics = _registry_inputs(hass, entry, coordinator)
+
+    assert diagnostics.classification_counts["available"] == 1
+    assert diagnostics.classification_counts["expected_no_action"] == 0
+    assert diagnostics.state_counts == {"available": 1}
+    assert diagnostics.expected_non_listener_count == 1
+    assert diagnostics.missing_coordinator_listener_count == 0
+    assert diagnostics.mismatch_count == 0
+
+
+def test_reboot_button_unavailable_remains_unexplained(hass, coordinator) -> None:
+    entry = _entry(hass, "reboot-unavailable")
+    coordinator._sensors = {}
+    _record, button = _reboot_entity(
+        hass,
+        entry,
+        coordinator,
+        state="unavailable",
+    )
+    _set_platforms(hass, entry, [_platform(entry, "button", [button])])
+
+    diagnostics = _registry_inputs(hass, entry, coordinator)
+
+    assert diagnostics.classification_counts["unexpected_unavailable"] == 1
+    assert diagnostics.classification_counts["expected_no_action"] == 0
+    assert diagnostics.classification_details == (
+        {
+            "classification": "unexpected_unavailable",
+            "platform": "button",
+            "key": "reboot",
+            "count": 1,
+        },
+    )
+    assert diagnostics.missing_runtime_count == 0
+    assert diagnostics.mismatch_count == 0
+
+
+def test_disabled_reboot_button_remains_disabled(hass, coordinator) -> None:
+    entry = _entry(hass, "reboot-disabled")
+    coordinator._sensors = {}
+    _reboot_entity(
+        hass,
+        entry,
+        coordinator,
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+
+    diagnostics = _registry_inputs(hass, entry, coordinator)
+
+    assert diagnostics.classification_counts["disabled"] == 1
+    assert diagnostics.classification_counts["expected_no_action"] == 0
+    assert diagnostics.missing_runtime_count == 0
+    assert diagnostics.mismatch_count == 0
+
+
+def test_reboot_button_unknown_during_platform_setup_remains_pending(hass, coordinator) -> None:
+    entry = _entry(hass, "reboot-initializing")
+    coordinator._sensors = {}
+    _record, button = _reboot_entity(hass, entry, coordinator)
+    _set_platforms(
+        hass,
+        entry,
+        [_platform(entry, "button", [button], setup_complete=False)],
+    )
+
+    diagnostics = _registry_inputs(hass, entry, coordinator)
+
+    assert diagnostics.classification_counts["pending_initialization"] == 1
+    assert diagnostics.classification_counts["expected_no_action"] == 0
+    assert diagnostics.missing_runtime_count == 0
+    assert diagnostics.mismatch_count == 0
+
+
+def test_unknown_other_button_is_not_exempted(hass, coordinator) -> None:
+    entry = _entry(hass, "unknown-button")
+    record = _registry_entity(hass, entry, "button", "other_vendor_button")
+    hass.states.async_set(record.entity_id, "unknown")
+    entity = _entity(record.entity_id)
+    _set_platforms(hass, entry, [_platform(entry, "button", [entity])])
+    coordinator._sensors = {}
+
+    diagnostics = _registry_inputs(hass, entry, coordinator)
+
+    assert diagnostics.classification_counts["unexpected_unknown"] == 1
+    assert diagnostics.classification_counts["expected_no_action"] == 0
+    assert diagnostics.classification_details == (
+        {
+            "classification": "unexpected_unknown",
+            "platform": "button",
+            "key": "unknown",
+            "count": 1,
+        },
+    )
+    assert diagnostics.mismatch_count == 0
+
+
+def test_missing_reboot_runtime_entity_remains_a_mismatch(hass, coordinator) -> None:
+    entry = _entry(hass, "reboot-missing-runtime")
+    coordinator._sensors = {}
+    _record, _button = _reboot_entity(hass, entry, coordinator)
+
+    diagnostics = _registry_inputs(hass, entry, coordinator)
+
+    assert diagnostics.classification_counts["unexpected_unknown"] == 1
+    assert diagnostics.classification_counts["expected_no_action"] == 0
+    assert diagnostics.missing_runtime_count == 1
+    assert diagnostics.mismatch_count == 1
+    assert diagnostics.classification_details == (
+        {
+            "classification": "unexpected_unknown",
+            "platform": "button",
+            "key": "reboot",
+            "count": 1,
+        },
+    )
 
 
 @pytest.mark.parametrize("mode", [2, 7, 8])

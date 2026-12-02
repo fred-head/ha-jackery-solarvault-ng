@@ -142,7 +142,11 @@ Every field is explicitly declared by the snapshot schema. The cause-oriented
 entity classification is schema version 3; schema version 4 adds bounded
 unknown-command records to opt-in Protocol Discovery. Schema version 5 adds
 Cloud Firmware Monitor listener counts and an orphan-listener consistency
-finding. Version 2 consumers must account for the entity health and
+finding. Schema version 6 adds the expected `expected_no_action`
+classification for a fully initialized, active Reboot button whose Home
+Assistant state is `unknown` because it has never been pressed, and allows its
+fixed `reboot` key in safe entity details. Version 2 consumers must account for
+the entity health and
 registry/runtime fields added in version 3. Missing information uses
 `null`, an empty collection or the fixed enum `unknown`; it is never guessed as
 healthy. Booleans and numbers keep their types. Non-finite numbers are rejected.
@@ -181,6 +185,10 @@ protocol cache values, and setup lifecycle facts:
   the Wi-Fi RSSI sample is absent because the interface is proven disconnected;
 - `expected_inactive`: a valid canonical `workMode` other than 4 explains the
   unavailable Follow Meter switch;
+- `expected_no_action`: the active, fully initialized Jackery Reboot button is
+  `unknown` because it has never been pressed; this exception requires the live
+  runtime object to be a `JackeryRebootButton`, and does not apply to a missing
+  runtime object, disabled button, unavailable state or another button type;
 - `integration_inactive`: the config entry is explicitly not loaded or is
   unloading, so its registered entities are not expected to have live states;
 - `pending_initialization`: the config entry or its platform is still setting
@@ -189,8 +197,12 @@ protocol cache values, and setup lifecycle facts:
   enabled entity's state.
 
 The older `state_counts` field remains as a raw HA state-object view for
-compatibility. A missing state object is counted there as raw `unknown`; it is
-not thereby considered an unexplained fault. `classification_details` includes
+compatibility. Home Assistant's `ButtonEntity.state` is the last-press timestamp;
+before the first press it is `None`, which Home Assistant exports as `unknown`.
+That raw count remains `unknown` even when the active Reboot button is safely
+classified as `expected_no_action`. A missing state object is also counted as raw
+`unknown`; its primary classification separately uses runtime and lifecycle facts
+to determine whether that state is expected. `classification_details` includes
 only non-available causes and uses code-owned entity keys, fixed platform and
 classification tokens. Details group repeated entries by fixed classification, platform and safe
 entity key, and are capped at 32 groups. Each group carries a count; total and
@@ -566,7 +578,8 @@ state strings and never reads attributes, including `raw_data`. Registry IDs,
 identities, names, labels and areas are not passed to P3.1. Schema version 3
 records these added fields and the corrected `mismatch_count` semantics; version
 4 adds the discovery command subsection; version 5 records Cloud Firmware
-listener counts and orphan-listener consistency.
+listener counts and orphan-listener consistency; version 6 adds the narrowly
+scoped Reboot button `expected_no_action` classification and safe `reboot` key.
 
 Coordinator application state is normalized from the config-entry state and
 the existing `_subscribed` application flag. MQTT and HTTP tasks become only

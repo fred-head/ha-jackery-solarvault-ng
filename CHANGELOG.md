@@ -17,6 +17,10 @@ Changes in **Unreleased** are planned for a future release.
   update source; report missing subscriptions and callbacks without a live
   entity. Diagnostics schema version 5 adds aggregate listener counts without
   initiating cloud requests.
+- Classify a fully initialized, never-pressed Reboot button's normal
+  `unknown` state as `expected_no_action`, export the safe key `reboot`, and
+  retain its raw unknown-state count. Diagnostics schema version 6 adds the
+  classification without changing Reboot behavior.
 
 ## [3.1.2] - 2026-11-28
 

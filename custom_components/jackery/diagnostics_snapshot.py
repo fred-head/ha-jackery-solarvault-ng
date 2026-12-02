@@ -14,7 +14,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Final, NotRequired, TypedDict
 
-DIAGNOSTICS_SCHEMA_VERSION: Final = 5
+DIAGNOSTICS_SCHEMA_VERSION: Final = 6
 MAX_CHILDREN: Final = 100
 MAX_ENTITY_DETAILS: Final = 32
 MAX_SNAPSHOT_BYTES: Final = 64 * 1024
@@ -129,6 +129,7 @@ _ENTITY_CLASSIFICATIONS: Final = (
     "disabled",
     "expected_no_data",
     "expected_inactive",
+    "expected_no_action",
     "integration_inactive",
     "pending_initialization",
     "unexpected_unknown",
@@ -149,6 +150,7 @@ _ENTITY_DETAIL_KEYS: Final = frozenset(
         "wifi_signal_quality",
         "wifi_ssid",
         "cloud_firmware",
+        "reboot",
     }
 )
 _ENTITY_MISMATCH_KINDS: Final = frozenset(

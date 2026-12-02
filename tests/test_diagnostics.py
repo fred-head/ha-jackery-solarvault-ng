@@ -297,6 +297,7 @@ async def test_config_entry_diagnostics_happy_path_aliases_and_privacy(
             "disabled": 1,
             "expected_no_data": 0,
             "expected_inactive": 0,
+            "expected_no_action": 0,
             "integration_inactive": 0,
             "pending_initialization": 0,
             "unexpected_unknown": 0,
