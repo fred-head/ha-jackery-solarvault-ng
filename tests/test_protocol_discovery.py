@@ -409,6 +409,194 @@ def test_unknown_fields_remain_visible_in_each_discovery_context(
     assert any(item.key.path == expected_path for item in state.snapshot().structures)
 
 
+def test_shelly_type101_child_accepts_integer_metadata_fields() -> None:
+    body = {
+        "cmd": 110,
+        "cts": [{
+            "deviceSn": "SYNTHETIC-SHELLY-METER",
+            "devType": 3,
+            "subType": 2,
+            "commMode": 1,
+            "commState": 1,
+            "aPhasePw": 0,
+            "tPhasePw": 0,
+            "funForm": 1,
+            "schePhase": 3,
+        }],
+    }
+    state = ProtocolDiscoveryState()
+
+    signals = state.observe(
+        {"type": 101, "body": body}, body, message_type=101, now=NOW
+    )
+
+    assert signals == ()
+    assert state.snapshot().structures == ()
+
+
+@pytest.mark.parametrize("sub_type", (2, 5))
+def test_type23_smartmeter_energy_contract_accepts_supported_subtypes(
+    sub_type: int,
+) -> None:
+    body = {
+        "deviceSn": "SYNTHETIC-METER",
+        "devType": 3,
+        "subType": sub_type,
+        "aPhaseEgy": 1,
+        "bPhaseEgy": 2,
+        "cPhaseEgy": 3,
+        "tPhaseEgy": 6,
+        "anPhaseEgy": 4,
+        "bnPhaseEgy": 5,
+        "cnPhaseEgy": 6,
+        "tnPhaseEgy": 15,
+    }
+    state = ProtocolDiscoveryState()
+
+    signals = state.observe(
+        {"type": 23, "body": body}, body, message_type=23, now=NOW
+    )
+
+    assert signals == ()
+    assert state.snapshot().structures == ()
+
+
+def test_shelly_type101_unknown_child_field_stays_visible() -> None:
+    body = {
+        "cmd": 110,
+        "cts": [{
+            "deviceSn": "SYNTHETIC-SHELLY-METER",
+            "devType": 3,
+            "subType": 2,
+            "funForm": 1,
+            "schePhase": 3,
+            "futureMeterField": "shape only",
+        }],
+    }
+    state = ProtocolDiscoveryState()
+
+    signals = state.observe(
+        {"type": 101, "body": body}, body, message_type=101, now=NOW
+    )
+
+    assert any(signal.reason == "unknown_structure" for signal in signals)
+    child_structure = next(
+        item for item in state.snapshot().structures if item.key.path == "child_item"
+    )
+    assert child_structure.key.unknown_field_count == 1
+    assert child_structure.key.unknown_value_types == (("string", 1),)
+
+
+@pytest.mark.parametrize(
+    ("field", "wrong_value", "observed_type"),
+    (
+        ("funForm", {"unexpected": 1}, "object"),
+        ("schePhase", "phase-a", "string"),
+    ),
+)
+def test_shelly_type101_metadata_type_mismatches_stay_visible(
+    field: str,
+    wrong_value: object,
+    observed_type: str,
+) -> None:
+    child = {
+        "deviceSn": "SYNTHETIC-SHELLY-METER",
+        "devType": 3,
+        "subType": 2,
+        "funForm": 1,
+        "schePhase": 3,
+    }
+    child[field] = wrong_value
+    body = {"cmd": 110, "cts": [child]}
+    state = ProtocolDiscoveryState()
+
+    signals = state.observe(
+        {"type": 101, "body": body}, body, message_type=101, now=NOW
+    )
+
+    assert any(signal.reason == "unknown_structure" for signal in signals)
+    child_structure = next(
+        item for item in state.snapshot().structures if item.key.path == "child_item"
+    )
+    assert child_structure.key.unknown_field_count == 0
+    assert child_structure.key.type_mismatches == ((field, observed_type),)
+
+
+def test_type23_shelly_unknown_energy_field_stays_visible() -> None:
+    body = {
+        "deviceSn": "SYNTHETIC-SHELLY-METER",
+        "devType": 3,
+        "subType": 2,
+        "aPhaseEgy": 1,
+        "bPhaseEgy": 2,
+        "cPhaseEgy": 3,
+        "tPhaseEgy": 6,
+        "anPhaseEgy": 4,
+        "bnPhaseEgy": 5,
+        "cnPhaseEgy": 6,
+        "tnPhaseEgy": 15,
+        "futureEnergyField": 16,
+    }
+    state = ProtocolDiscoveryState()
+
+    signals = state.observe(
+        {"type": 23, "body": body}, body, message_type=23, now=NOW
+    )
+
+    assert any(signal.reason == "unknown_structure" for signal in signals)
+    structure = state.snapshot().structures[0].key
+    assert structure.path == "child_item"
+    assert structure.unknown_field_count == 1
+
+
+def test_type23_unknown_smartmeter_subtype_keeps_generic_structure_contract() -> None:
+    body = {
+        "deviceSn": "SYNTHETIC-METER",
+        "devType": 3,
+        "subType": 99,
+        "tPhaseEgy": 123,
+    }
+    state = ProtocolDiscoveryState()
+
+    signals = state.observe(
+        {"type": 23, "body": body}, body, message_type=23, now=NOW
+    )
+
+    assert any(signal.reason == "unknown_structure" for signal in signals)
+    assert state.snapshot().structures[0].key.path == "child_item"
+    assert state.snapshot().structures[0].key.unknown_field_count == 1
+    assert state.snapshot().unknown_device_types == ()
+
+
+def test_type23_realtime_smartmeter_power_remains_out_of_energy_context() -> None:
+    body = {
+        "deviceSn": "SYNTHETIC-SHELLY-METER",
+        "devType": 3,
+        "subType": 2,
+        "aPhasePw": 10,
+        "tPhasePw": 10,
+        "aPhaseEgy": 1,
+        "bPhaseEgy": 2,
+        "cPhaseEgy": 3,
+        "tPhaseEgy": 6,
+        "anPhaseEgy": 4,
+        "bnPhaseEgy": 5,
+        "cnPhaseEgy": 6,
+        "tnPhaseEgy": 15,
+    }
+    state = ProtocolDiscoveryState()
+
+    signals = state.observe(
+        {"type": 23, "body": body}, body, message_type=23, now=NOW
+    )
+
+    assert any(signal.reason == "unknown_structure" for signal in signals)
+    structure = state.snapshot().structures[0].key
+    assert structure.path == "child_item"
+    assert structure.unknown_field_count == 2
+    assert structure.unknown_value_types == (("integer", 2),)
+
+
 def test_capture_observed_fields_remain_context_scoped() -> None:
     type2_wrong_context = ProtocolDiscoveryState()
     body = {"cmd": 106, "tempUnit": 0}
@@ -684,7 +872,7 @@ def test_p31_discovery_export_is_explicit_aged_json_safe_and_versioned() -> None
         now=NOW,
     )
     discovery = snapshot["protocol"]["discovery"]
-    assert snapshot["integration"]["schema_version"] == DIAGNOSTICS_SCHEMA_VERSION == 4
+    assert snapshot["integration"]["schema_version"] == DIAGNOSTICS_SCHEMA_VERSION == 6
     assert snapshot["protocol"]["discovery_enabled"] is True
     assert discovery["version"] == 2
     assert discovery["limits"] == {
@@ -799,7 +987,7 @@ def test_utf8_byte_budget_is_exact_at_and_below_the_boundary(monkeypatch) -> Non
     )
     baseline = build_diagnostics_snapshot(inputs, now=NOW)
     exact_size = len(compact(baseline))
-    assert exact_size == 65_447
+    assert exact_size == 65_501
 
     monkeypatch.setattr(snapshot_module, "MAX_SNAPSHOT_BYTES", exact_size)
     exact = build_diagnostics_snapshot(inputs, now=NOW)

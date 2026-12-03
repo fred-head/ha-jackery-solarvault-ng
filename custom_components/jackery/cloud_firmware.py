@@ -89,6 +89,15 @@ class CloudFirmwareMonitor:
         """Return the latest cloud observation for an exact serial."""
         return self._records.get(serial)
 
+    @property
+    def listener_count(self) -> int:
+        """Return the aggregate number of active callbacks without exposing them."""
+        return len(self._listeners)
+
+    def has_listener(self, listener: Callable[[str], None]) -> bool:
+        """Check whether this exact callback is currently subscribed."""
+        return listener in self._listeners
+
     def async_add_listener(self, listener: Callable[[str], None]) -> Callable[[], None]:
         """Subscribe to changes for one or more monitored devices."""
         self._listeners.add(listener)

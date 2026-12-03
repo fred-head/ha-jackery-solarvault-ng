@@ -41,12 +41,26 @@ repository or the protocol reference establishes them.
 | Type 106, `cmd` absent or `cmd=120` | Host full state | `integer` | `tempUnit` | Category A: observed as an integer in all five sanitized Type-106 samples. The field's meaning and enum/range remain unverified. |
 | Type 23 | Host energy statistics | `integer` or `number` | `pvEgy`, `pv1Egy`, `pv2Egy`, `pv3Egy`, `pv4Egy`, `batChgEgy`, `batDisChgEgy`, `inOngridEgy`, `outOngridEgy`, `inEpsEgy`, `outEpsEgy`, `pvOtBatEgy`, `pvOtAcEgy`, `pvOtOngridEgy`, `ongridOtAcLoadEgy`, `batOtAcEgy`, `batOtGridEgy`, `ongridOtBatEgy`, `acOtBatEgy`, `acOtOngridEgy` | Category B: HA energy definitions plus the historical Type-23 host observation in RE §7.6.4.1; no raw packet is checked in here. |
 | Type 23 | BP2500, `devType=1`, `subType=0` | `integer` or `number` | `inEgy`, `outEgy` | Category A: these are existing expansion-energy entities and are named in the supplied 3.0.1 live diagnosis as the same two fields counted on both observer paths. RE §7.6.4.3 documents their meaning. They are now checked once on `expansion_item`. |
-| Type 23 | SmartMeter, `devType=3`, `subType=5` | `integer` or `number` | `tPhaseEgy`, `tnPhaseEgy`, `aPhaseEgy`, `bPhaseEgy`, `cPhaseEgy`, `anPhaseEgy`, `bnPhaseEgy`, `cnPhaseEgy` | Category C: RE §7.6.4.2 and existing child sensor definitions. Type-101 real-time power fields are not accepted in this Type-23 energy context. |
+| Type 23 | SmartMeter 3P: Shelly Pro 3EM, `devType=3`, `subType=2`; HTO907A, `subType=5` | `integer` or `number` | `tPhaseEgy`, `tnPhaseEgy`, `aPhaseEgy`, `bPhaseEgy`, `cPhaseEgy`, `anPhaseEgy`, `bnPhaseEgy`, `cnPhaseEgy` | Category A/C: the supplied 2026-11-30 diagnosis export reports 283 Type-23 Shelly child observations with these eight fields; existing child sensor definitions cover the same energy keys. Type-101 real-time power fields are not accepted in this Type-23 energy context. |
 | Type 101 | Host child lists | `array` | `plugs`, `plug`, `socket`, `sockets`, `cts`, `ct`, `collectors` | Existing MQTT routing and child-discovery containers. Each list item is checked separately using its family. |
 | Type 101 child | Smart Plug, `devType=6` (or inferred from the plug list) | `integer` or `number` | `switchSta`, `sysSwitch`, `totalEgy`, `inPw`, `outPw`, `power` | Category C: existing switch/entity mappings and classification contract. Common child identity and communication fields also apply. |
 | Type 101 child | CT/SmartMeter supported subtype | `integer` or `number` | `phasePw`, `phaseEgy`, `aPhasePw`, `bPhasePw`, `cPhasePw`, `tPhasePw`, `anPhasePw`, `bnPhasePw`, `cnPhasePw`, `tnPhasePw`, uppercase phase aliases, corresponding `*PhaseEgy` fields, `inPw`, `outPw` | Category C: child sensor definitions and RE field tables. Meter-specific fields are not accepted for an unrecognized subtype merely because the generic device classifier has a fallback. |
+| Type 101 child | Shelly Pro 3EM, `devType=3`, `subType=2`, `cmd=110` | `integer` | `funForm`, `schePhase` | Category A: the supplied 2026-11-30 diagnosis export reports 29,772 Type-101 Shelly child observations; both fields were observed as JSON integers and are also read as meter attributes by the existing sensor. Accepted only in this supported SmartMeter child context. |
 | Type 101 child | HTO910A collector, `devType=4`, `subType=7` | `integer` or `number` | `inPw`, `outPw` | Category A: `sensor_definitions.py` identifies these fields as confirmed by the live MQTT capture for Issue 19 (2026-07-24); the same fields are implemented as collector sensors. |
 | Child identity/common | Supported child item | `string` / `integer` | `deviceSn`, `sn`, `softver`, `name`, `scanName`; `devType`, `subType`, `commMode`, `commState` | Category C: current classification, diagnostics and child entity code. The serial and names are examined in memory only; structural state never stores their values. |
+
+The 2026-11-30 diagnosis export supplied for this maintenance phase adds
+live aggregate evidence for the Shelly Pro 3EM discovery contract: 29,772
+Type-101 / `cmd=110` child observations contained `funForm` and `schePhase`
+as JSON integers, and 283 Type-23 child observations used the eight SmartMeter
+energy fields with `devType=3`, `subType=2`. The raw export was not present in
+the repository, so no personal device data or packet values are stored here;
+the offline regression payloads are synthetic and use `SYNTHETIC-...`
+identifiers in their test data. The Type-101 metadata remains
+limited to the SmartMeter child contract, and the Type-23 energy set remains
+limited to supported subtypes 2 and 5. Unknown child fields, JSON type
+mismatches, and known fields in another message context continue to be
+reported.
 
 The replay establishes the nine added Type-2 names in the observed `type=2`,
 `cmd=106` context, but does not establish their full semantics, units, ranges,

@@ -434,7 +434,9 @@ def _maximal_input() -> DiagnosticsSnapshotInput:
                 key: MAX_COUNT for key in ("available", "unavailable", "unknown")
             },
             device_counts={key: MAX_COUNT for key in ("child", "host")},
-            runtime_listener_counts={key: MAX_COUNT for key in ("http", "mqtt")},
+            runtime_listener_counts={
+                key: MAX_COUNT for key in ("http", "mqtt", "cloud_firmware")
+            },
             mismatch_count=MAX_COUNT,
         ),
         health=HealthDiagnosticsInput(

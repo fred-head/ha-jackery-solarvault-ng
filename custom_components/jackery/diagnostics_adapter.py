@@ -19,6 +19,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import DATA_ENTITY_PLATFORM
 
 from . import DOMAIN
+from .button import JackeryRebootButton
 from .devices.classification import (
     ClassificationContext,
     DeviceFamily,
@@ -586,6 +587,8 @@ _SAFE_ENTITY_KEYS = frozenset(
         "isFollowMeterPw",
         "work_mode",
         "work_mode_select",
+        "cloud_firmware",
+        "reboot",
     }
 )
 _WIFI_ENTITY_KEYS_WITH_NO_SAMPLE = frozenset({"wifi_signal"})
@@ -634,6 +637,18 @@ def _entity_expected_classification(
     ):
         return "expected_no_data"
     return None
+
+
+def _cloud_firmware_listener_registered(
+    runtime_entity: Any,
+    expected_monitor: Any | None,
+) -> bool:
+    """Verify the runtime entity's exact callback on this entry's monitor."""
+    if expected_monitor is None or getattr(runtime_entity, "_monitor", None) is not expected_monitor:
+        return False
+    listener = getattr(runtime_entity, "_handle_monitor_update", None)
+    has_listener = getattr(expected_monitor, "has_listener", None)
+    return callable(listener) and callable(has_listener) and has_listener(listener) is True
 
 
 def _registry_inputs(
@@ -689,6 +704,11 @@ def _registry_inputs(
             )
             runtime_objects[id(entity)] = (entity, entity_domain or "unknown")
 
+    cloud_firmware_monitor = (
+        getattr(coordinator, "_cloud_firmware_monitor", None)
+        if coordinator is not None
+        else None
+    )
     listeners: tuple[Any, ...] = ()
     if coordinator is not None:
         listeners = tuple(dict.copy(coordinator._sensors).values())
@@ -735,6 +755,7 @@ def _registry_inputs(
             "disabled": 0,
             "expected_no_data": 0,
             "expected_inactive": 0,
+            "expected_no_action": 0,
             "integration_inactive": 0,
             "pending_initialization": 0,
             "unexpected_unknown": 0,
@@ -757,6 +778,14 @@ def _registry_inputs(
             expected = _entity_expected_classification(entity_key, cache)
             if expected is not None:
                 classification = expected
+            elif (
+                state_bucket == "unknown"
+                and registry_entry.domain == "button"
+                and entity_key == "reboot"
+                and isinstance(runtime_entity, JackeryRebootButton)
+                and not is_initializing(registry_entry)
+            ):
+                classification = "expected_no_action"
             elif is_initializing(registry_entry):
                 classification = "pending_initialization"
             elif state_bucket == "unknown":
@@ -799,6 +828,21 @@ def _registry_inputs(
         for listener in listeners
         if callable(getattr(listener, "_update_from_http", None))
     }
+    cloud_firmware_listener_objects = {
+        id(runtime_entity)
+        for runtime_entity, _runtime_domain in runtime_objects.values()
+        if _cloud_firmware_listener_registered(
+            runtime_entity,
+            cloud_firmware_monitor,
+        )
+    }
+    cloud_firmware_listener_count = (
+        0 if cloud_firmware_monitor is None else cloud_firmware_monitor.listener_count
+    )
+    orphaned_cloud_firmware_listener_count = max(
+        0,
+        cloud_firmware_listener_count - len(cloud_firmware_listener_objects),
+    )
     registry_entity_ids = set(registry_by_entity_id)
     runtime_entity_ids = set(runtime_by_entity_id)
     missing_runtime_entries = [
@@ -822,9 +866,15 @@ def _registry_inputs(
     missing_coordinator_listener_count = 0
     consistency_details: list[dict[str, Any]] = []
 
-    def add_consistency_detail(issue: str, platform: str, key: str) -> None:
+    def add_consistency_detail(
+        issue: str,
+        platform: str,
+        key: str,
+        *,
+        count: int = 1,
+    ) -> None:
         consistency_details.append(
-            {"issue": issue, "platform": platform, "key": key}
+            {"issue": issue, "platform": platform, "key": key, "count": count}
         )
 
     for registry_entry in missing_runtime_entries:
@@ -850,7 +900,10 @@ def _registry_inputs(
         if not runtime_candidates:
             continue
         runtime_entity = runtime_candidates[0]
-        if id(runtime_entity) in listener_objects:
+        if (
+            id(runtime_entity) in listener_objects
+            or id(runtime_entity) in cloud_firmware_listener_objects
+        ):
             continue
         if record.domain == "button":
             expected_non_listener_count += 1
@@ -862,6 +915,14 @@ def _registry_inputs(
                 _entity_registry_key(record, runtime_entity),
             )
 
+    if orphaned_cloud_firmware_listener_count:
+        add_consistency_detail(
+            "orphaned_cloud_firmware_listener",
+            "sensor",
+            "cloud_firmware",
+            count=orphaned_cloud_firmware_listener_count,
+        )
+
     unresolved_identity_count = len(runtime_without_identity)
     missing_runtime_count = len(missing_runtime_entries)
     unregistered_runtime_count = len(unregistered_runtime_entities)
@@ -870,6 +931,7 @@ def _registry_inputs(
         + unregistered_runtime_count
         + unresolved_identity_count
         + missing_coordinator_listener_count
+        + orphaned_cloud_firmware_listener_count
     )
 
     def grouped_details(rows: list[dict[str, Any]]) -> tuple[dict[str, Any], ...]:
@@ -877,7 +939,12 @@ def _registry_inputs(
         for row in rows:
             kind = str(row.get("classification", row.get("issue", "")))
             identity = (kind, str(row["platform"]), str(row["key"]))
-            counts[identity] += 1
+            row_count = row.get("count", 1)
+            counts[identity] += (
+                row_count
+                if type(row_count) is int and row_count > 0
+                else 1
+            )
         return tuple(
             {
                 (
@@ -908,6 +975,7 @@ def _registry_inputs(
         runtime_listener_counts={
             "mqtt": len(mqtt_listeners),
             "http": len(http_listeners),
+            "cloud_firmware": cloud_firmware_listener_count,
         },
         runtime_entity_count=len(runtime_objects),
         expected_non_listener_count=expected_non_listener_count,
@@ -916,7 +984,10 @@ def _registry_inputs(
         unresolved_identity_count=unresolved_identity_count,
         missing_coordinator_listener_count=missing_coordinator_listener_count,
         consistency_details=grouped_consistency_details,
-        consistency_detail_total=len(consistency_details),
+        consistency_detail_total=sum(
+            row["count"] if type(row.get("count")) is int else 1
+            for row in consistency_details
+        ),
         mismatch_count=mismatch_count,
     )
 

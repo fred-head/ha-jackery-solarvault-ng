@@ -152,7 +152,7 @@ def _populated_input() -> DiagnosticsSnapshotInput:
             disabled_count=3,
             state_counts={"available": 18, "unavailable": 2, "unknown": 1},
             device_counts={"host": 1, "child": 2},
-            runtime_listener_counts={"mqtt": 18, "http": 3},
+            runtime_listener_counts={"mqtt": 18, "http": 3, "cloud_firmware": 3},
             mismatch_count=0,
         ),
         health=HealthDiagnosticsInput(
@@ -220,10 +220,116 @@ def test_snapshot_uses_one_deterministic_alias_map_everywhere() -> None:
     assert snapshot["smartmeter"]["mqtt"]["aliases"] == ["child_001"]
     assert snapshot["smartmeter"]["http"]["target_alias"] == "child_001"
     assert snapshot["smartmeter"]["http"]["created_aliases"] == ["child_001"]
+    assert snapshot["entities"]["runtime_listener_counts"] == {
+        "mqtt": 18,
+        "http": 3,
+        "cloud_firmware": 3,
+    }
 
     serialized = _compact_json(snapshot)
     for raw_identifier in ("HOST-SERIAL-SECRET", "METER-Z", "PLUG-A"):
         assert raw_identifier not in serialized
+
+
+def test_orphaned_cloud_listener_detail_is_safe_and_schema_versioned() -> None:
+    snapshot = build_diagnostics_snapshot(
+        DiagnosticsSnapshotInput(
+            entities=EntityDiagnosticsInput(
+                runtime_listener_counts={
+                    "mqtt": 0,
+                    "http": 0,
+                    "cloud_firmware": 1,
+                },
+                consistency_details=(
+                    {
+                        "issue": "orphaned_cloud_firmware_listener",
+                        "platform": "sensor",
+                        "key": "cloud_firmware",
+                        "count": 1,
+                        "entity_id": "sensor.PRIVATE_ENTITY",
+                    },
+                ),
+                consistency_detail_total=1,
+                mismatch_count=1,
+            )
+        ),
+        now=NOW,
+    )
+
+    assert snapshot["integration"]["schema_version"] == 6
+    assert snapshot["entities"]["runtime_listener_counts"] == {
+        "mqtt": 0,
+        "http": 0,
+        "cloud_firmware": 1,
+    }
+    assert snapshot["entities"]["consistency_details"] == [
+        {
+            "issue": "orphaned_cloud_firmware_listener",
+            "platform": "sensor",
+            "key": "cloud_firmware",
+            "count": 1,
+        }
+    ]
+    assert "sensor.PRIVATE_ENTITY" not in _compact_json(snapshot)
+
+
+def test_never_pressed_reboot_button_snapshot_is_safe_and_versioned() -> None:
+    snapshot = build_diagnostics_snapshot(
+        DiagnosticsSnapshotInput(
+            entities=EntityDiagnosticsInput(
+                registry_total=1,
+                enabled_registry_entities=1,
+                state_counts={"available": 0, "unavailable": 0, "unknown": 1},
+                classification_counts={
+                    "available": 0,
+                    "disabled": 0,
+                    "expected_no_data": 0,
+                    "expected_inactive": 0,
+                    "expected_no_action": 1,
+                    "integration_inactive": 0,
+                    "pending_initialization": 0,
+                    "unexpected_unknown": 0,
+                    "unexpected_unavailable": 0,
+                },
+                classification_details=(
+                    {
+                        "classification": "expected_no_action",
+                        "platform": "button",
+                        "key": "reboot",
+                        "count": 1,
+                        "entity_id": "button.REBOOT_PRIVATE_ENTITY",
+                    },
+                ),
+                classification_detail_total=1,
+                mismatch_count=0,
+            ),
+            freshness=FreshnessDiagnosticsInput(host_stale=False),
+            health=HealthDiagnosticsInput(runtime_available=True),
+        ),
+        now=NOW,
+    )
+
+    assert snapshot["integration"]["schema_version"] == 6
+    assert snapshot["entities"]["state_counts"] == {
+        "available": 0,
+        "unavailable": 0,
+        "unknown": 1,
+    }
+    assert sum(snapshot["entities"]["classification_counts"].values()) == 1
+    assert snapshot["entities"]["classification_counts"]["expected_no_action"] == 1
+    assert snapshot["entities"]["classification_details"] == [
+        {
+            "classification": "expected_no_action",
+            "platform": "button",
+            "key": "reboot",
+            "count": 1,
+        }
+    ]
+    assert snapshot["entities"]["mismatch_count"] == 0
+    assert snapshot["health"]["status"] == "ok"
+    assert snapshot["health"]["reasons"] == []
+    serialized = _compact_json(snapshot)
+    assert "REBOOT_PRIVATE_ENTITY" not in serialized
 
 
 def test_aliases_are_deterministic_for_reordered_input() -> None:
@@ -696,6 +802,7 @@ def test_entity_health_details_are_bounded_and_allowlisted() -> None:
                     "disabled": 0,
                     "expected_no_data": 0,
                     "expected_inactive": 0,
+                    "expected_no_action": 0,
                     "integration_inactive": 0,
                     "pending_initialization": 0,
                     "unexpected_unknown": 40,
@@ -717,7 +824,7 @@ def test_entity_health_details_are_bounded_and_allowlisted() -> None:
         now=NOW,
     )
 
-    assert snapshot["integration"]["schema_version"] == 4
+    assert snapshot["integration"]["schema_version"] == 6
     assert sum(snapshot["entities"]["classification_counts"].values()) == 40
     assert len(snapshot["entities"]["classification_details"]) == 32
     assert snapshot["entities"]["classification_details_omitted"] == 8

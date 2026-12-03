@@ -6,11 +6,14 @@ import asyncio
 import hashlib
 import json
 import uuid
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from homeassistant.components.sensor import SensorEntity
 
 from custom_components.jackery.cloud_firmware import CloudFirmwareMonitor
+from custom_components.jackery.entities.cloud_firmware import JackeryCloudFirmwareSensor
 from custom_components.jackery.protocol.ota import (
     OtaFirmwareStatus,
     OtaResponseError,
@@ -55,6 +58,68 @@ def hass(monkeypatch):
         Mock(),
     )
     return fake_hass
+
+
+def test_monitor_listener_introspection_is_read_only_and_deduplicated(hass) -> None:
+    monitor = CloudFirmwareMonitor(
+        hass,
+        "entry",
+        "account",
+        "password",
+        "DE",
+        "HOST1234",
+    )
+
+    class Listener:
+        def update(self, _serial: str) -> None:
+            return
+
+    listener = Listener()
+    unsubscribe = monitor.async_add_listener(listener.update)
+    unsubscribe_again = monitor.async_add_listener(listener.update)
+
+    assert monitor.listener_count == 1
+    assert monitor.has_listener(listener.update)
+    assert monitor._task is None
+
+    unsubscribe()
+    assert monitor.listener_count == 0
+    assert not monitor.has_listener(listener.update)
+    unsubscribe_again()
+
+
+@pytest.mark.asyncio
+async def test_cloud_firmware_sensor_listener_lifecycle_is_clean(
+    hass,
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(SensorEntity, "async_added_to_hass", AsyncMock())
+    monkeypatch.setattr(SensorEntity, "async_will_remove_from_hass", AsyncMock())
+    monitor = CloudFirmwareMonitor(
+        hass,
+        "entry",
+        "account",
+        "password",
+        "DE",
+        "HOST1234",
+    )
+    sensor = JackeryCloudFirmwareSensor(
+        host_serial="HOST1234",
+        device_serial="HOST1234",
+        monitor=monitor,
+        config_entry=SimpleNamespace(entry_id="entry"),
+    )
+
+    sensor.async_write_ha_state = Mock()
+    await sensor.async_added_to_hass()
+    assert monitor.has_listener(sensor._handle_monitor_update)
+    assert monitor.listener_count == 1
+    assert monitor._task is None
+
+    await sensor.async_will_remove_from_hass()
+    assert not monitor.has_listener(sensor._handle_monitor_update)
+    assert monitor.listener_count == 0
+    assert monitor._task is None
 
 
 def _row(serial: str, status: int | str | None, *, current: str = "1.6.0", target: str | None = None):

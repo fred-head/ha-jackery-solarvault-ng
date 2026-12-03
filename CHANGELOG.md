@@ -7,6 +7,21 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+### Fixed
+
+- Correct Protocol Discovery's Shelly Pro 3EM contracts: recognize integer
+  `funForm` and `schePhase` on Type-101 children and the existing eight-field
+  Type-23 energy set for `devType=3`, `subType=2`, while retaining field,
+  type, subtype, and message-context checks.
+- Count verified Cloud Firmware Monitor callbacks as a distinct entity
+  update source; report missing subscriptions and callbacks without a live
+  entity. Diagnostics schema version 5 adds aggregate listener counts without
+  initiating cloud requests.
+- Classify a fully initialized, never-pressed Reboot button's normal
+  `unknown` state as `expected_no_action`, export the safe key `reboot`, and
+  retain its raw unknown-state count. Diagnostics schema version 6 adds the
+  classification without changing Reboot behavior.
+
 ## [3.1.2] - 2026-11-28
 
 ### Fixed
