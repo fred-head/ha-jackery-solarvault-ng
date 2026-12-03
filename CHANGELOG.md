@@ -7,6 +7,8 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+## [3.1.3] - 2026-12-03
+
 ### Fixed
 
 - Correct Protocol Discovery's Shelly Pro 3EM contracts: recognize integer
