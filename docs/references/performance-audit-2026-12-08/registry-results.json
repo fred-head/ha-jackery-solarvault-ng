@@ -1,0 +1,110 @@
+{
+  "v3.1.1": [
+    {
+      "all_original_entity_ids_retained": true,
+      "battery_sensor_objects": 4,
+      "blocked": [],
+      "cloud_rows": false,
+      "layout": "legacy",
+      "meter_sensor_objects": 19
+    },
+    {
+      "all_original_entity_ids_retained": true,
+      "battery_sensor_objects": 0,
+      "blocked": [
+        "SYNTHETIC-BAT1",
+        "SYNTHETIC-BAT2"
+      ],
+      "cloud_rows": true,
+      "layout": "legacy",
+      "meter_sensor_objects": 19
+    },
+    {
+      "all_original_entity_ids_retained": true,
+      "battery_sensor_objects": 4,
+      "blocked": [],
+      "cloud_rows": false,
+      "layout": "scoped",
+      "meter_sensor_objects": 19
+    },
+    {
+      "all_original_entity_ids_retained": true,
+      "battery_sensor_objects": 0,
+      "blocked": [
+        "SYNTHETIC-BAT1",
+        "SYNTHETIC-BAT2"
+      ],
+      "cloud_rows": true,
+      "layout": "scoped",
+      "meter_sensor_objects": 19
+    }
+  ],
+  "v3.1.2": [
+    {
+      "all_original_entity_ids_retained": true,
+      "battery_sensor_objects": 4,
+      "blocked": [],
+      "cloud_rows": false,
+      "layout": "legacy",
+      "meter_sensor_objects": 19
+    },
+    {
+      "all_original_entity_ids_retained": true,
+      "battery_sensor_objects": 4,
+      "blocked": [],
+      "cloud_rows": true,
+      "layout": "legacy",
+      "meter_sensor_objects": 19
+    },
+    {
+      "all_original_entity_ids_retained": true,
+      "battery_sensor_objects": 4,
+      "blocked": [],
+      "cloud_rows": false,
+      "layout": "scoped",
+      "meter_sensor_objects": 19
+    },
+    {
+      "all_original_entity_ids_retained": true,
+      "battery_sensor_objects": 4,
+      "blocked": [],
+      "cloud_rows": true,
+      "layout": "scoped",
+      "meter_sensor_objects": 19
+    }
+  ],
+  "v3.1.3": [
+    {
+      "all_original_entity_ids_retained": true,
+      "battery_sensor_objects": 4,
+      "blocked": [],
+      "cloud_rows": false,
+      "layout": "legacy",
+      "meter_sensor_objects": 19
+    },
+    {
+      "all_original_entity_ids_retained": true,
+      "battery_sensor_objects": 4,
+      "blocked": [],
+      "cloud_rows": true,
+      "layout": "legacy",
+      "meter_sensor_objects": 19
+    },
+    {
+      "all_original_entity_ids_retained": true,
+      "battery_sensor_objects": 4,
+      "blocked": [],
+      "cloud_rows": false,
+      "layout": "scoped",
+      "meter_sensor_objects": 19
+    },
+    {
+      "all_original_entity_ids_retained": true,
+      "battery_sensor_objects": 4,
+      "blocked": [],
+      "cloud_rows": true,
+      "layout": "scoped",
+      "meter_sensor_objects": 19
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "head": "ae99b749f06fff535bb51137db3c599c45beab80",
+  "pytest": {
+    "result": "1849 passed, 1 skipped",
+    "seconds": 25.88,
+    "python": "3.13.5",
+    "homeassistant": "2026.2.3",
+    "coverage": "not collected (--no-cov)",
+    "command": ".venv/bin/python -m pytest --no-cov --timeout=45 --basetemp=/home/fredmin/.cache/tmp/jackery-audit-pytest-outside-20261208",
+    "sandbox": "outside; initial sandbox attempt interrupted after stall"
+  },
+  "ruff": "passed: custom_components/jackery tests tools and audit harnesses",
+  "mypy": "passed: 42 integration source files",
+  "translations": "de/en/fr passed",
+  "registry_probe": "4 scenarios passed per tag; HA 2026.2.3",
+  "hassfest_hacs": "not rerun: analytical changes only",
+  "persistent_temp": {
+    "path": "/home/fredmin/.cache/tmp",
+    "filesystem": "ext4",
+    "python_tempfile_check": "passed"
+  },
+  "benchmark_host": {
+    "cpu": "Intel Core i3-9100T CPU @ 3.10GHz",
+    "cores": 4,
+    "architecture": "x86_64",
+    "frequency": "dynamic; no pinning",
+    "kernel": "6.12.115+deb13.1-amd64"
+  },
+  "harness_sha256": {
+    "benchmark.py": "181f1845ca09e85a5242ff5a604f7084610cbdfb1f76bc4dc51bf49a8862d8ab",
+    "registry_probe.py": "8650e2c10d8deceddd3e93c7892e8859e5c49747678893cf7a83d323bea6ae64"
+  }
+}

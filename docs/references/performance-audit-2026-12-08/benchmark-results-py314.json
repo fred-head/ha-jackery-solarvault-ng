@@ -1,0 +1,3470 @@
+{
+  "method": "Three rotated rounds; 1000 measured messages per scenario per round. See benchmark.py for sink limitations.",
+  "runs": {
+    "v3.1.1-run3": {
+      "python": "3.14.10 (main, Nov 11 2026, 00:18:44) [Clang 23.1.3 ]",
+      "ha": "2026.10.4",
+      "platform": "Linux-6.12.115+deb13.1-amd64-x86_64-with-glibc2.41",
+      "machine": "x86_64",
+      "rows": [
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 448.034,
+            "p95_us": 481.515,
+            "p99_us": 520.748,
+            "max_us": 559.603
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 446.68,
+            "p95_us": 480.237,
+            "p99_us": 519.084,
+            "max_us": 558.172
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 409.9405,
+            "p95_us": 456.931,
+            "p99_us": 486.826,
+            "max_us": 526.69
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 408.5795,
+            "p95_us": 455.309,
+            "p99_us": 485.495,
+            "max_us": 525.265
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 410.652,
+            "p95_us": 458.622,
+            "p99_us": 489.003,
+            "max_us": 535.427
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 409.2955,
+            "p95_us": 457.249,
+            "p99_us": 487.563,
+            "max_us": 534.024
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 598.7605,
+            "p95_us": 654.557,
+            "p99_us": 697.565,
+            "max_us": 752.071
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 597.2055,
+            "p95_us": 653.035,
+            "p99_us": 695.965,
+            "max_us": 750.28
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 2404,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 1202,
+            "total_captured": 2,
+            "stored_count": 2,
+            "sampled_out_count": 1200,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 509.399,
+            "p95_us": 610.574,
+            "p99_us": 631.963,
+            "max_us": 798.362
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 508.0025,
+            "p95_us": 609.011,
+            "p99_us": 630.357,
+            "max_us": 796.791
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 964,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 482,
+            "total_captured": 2,
+            "stored_count": 2,
+            "sampled_out_count": 480,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 497.94,
+            "p95_us": 606.286,
+            "p99_us": 638.635,
+            "max_us": 700.854
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 496.4485,
+            "p95_us": 604.698,
+            "p99_us": 637.013,
+            "max_us": 699.06
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 964,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 482,
+            "total_captured": 8,
+            "stored_count": 8,
+            "sampled_out_count": 474,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 429.143,
+            "p95_us": 476.501,
+            "p99_us": 515.157,
+            "max_us": 629.196
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 427.7625,
+            "p95_us": 474.829,
+            "p99_us": 513.626,
+            "max_us": 627.696
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 99000,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 391.161,
+            "p95_us": 438.803,
+            "p99_us": 470.334,
+            "max_us": 513.304
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 389.7865,
+            "p95_us": 437.444,
+            "p99_us": 466.659,
+            "max_us": 511.608
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 98200,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 390.9285,
+            "p95_us": 437.2,
+            "p99_us": 473.395,
+            "max_us": 566.17
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 389.4915,
+            "p95_us": 435.817,
+            "p99_us": 471.986,
+            "max_us": 564.733
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 93800,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        }
+      ],
+      "cloud_field_allowed": false,
+      "full_ring_capture_wall": {
+        "n": 40,
+        "p50_us": 2636.61,
+        "p95_us": 2689.792,
+        "p99_us": 2725.949,
+        "max_us": 2732.161
+      },
+      "full_ring_serialize_wall": {
+        "n": 100,
+        "p50_us": 707.418,
+        "p95_us": 737.83,
+        "p99_us": 803.876,
+        "max_us": 828.326
+      },
+      "full_ring": {
+        "capture_version": 1,
+        "total_observed": 140,
+        "total_captured": 140,
+        "stored_count": 48,
+        "sampled_out_count": 0,
+        "dropped_count": 92,
+        "overflow_count": 92,
+        "truncated_count": 0,
+        "sampling_overflow_count": 0
+      }
+    },
+    "v3.1.1-run2": {
+      "python": "3.14.10 (main, Nov 11 2026, 00:18:44) [Clang 23.1.3 ]",
+      "ha": "2026.10.4",
+      "platform": "Linux-6.12.115+deb13.1-amd64-x86_64-with-glibc2.41",
+      "machine": "x86_64",
+      "rows": [
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 453.5325,
+            "p95_us": 502.041,
+            "p99_us": 547.251,
+            "max_us": 622.579
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 452.2075,
+            "p95_us": 500.578,
+            "p99_us": 542.179,
+            "max_us": 620.989
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 416.36,
+            "p95_us": 461.862,
+            "p99_us": 496.879,
+            "max_us": 598.636
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 415.046,
+            "p95_us": 460.551,
+            "p99_us": 495.531,
+            "max_us": 597.065
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 416.349,
+            "p95_us": 465.565,
+            "p99_us": 497.762,
+            "max_us": 554.566
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 414.9555,
+            "p95_us": 464.195,
+            "p99_us": 495.937,
+            "max_us": 546.133
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 601.9675,
+            "p95_us": 635.043,
+            "p99_us": 685.398,
+            "max_us": 757.066
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 600.3895,
+            "p95_us": 633.231,
+            "p99_us": 683.763,
+            "max_us": 755.163
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 2404,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 1202,
+            "total_captured": 2,
+            "stored_count": 2,
+            "sampled_out_count": 1200,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 519.377,
+            "p95_us": 628.82,
+            "p99_us": 675.487,
+            "max_us": 791.713
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 517.8985,
+            "p95_us": 627.224,
+            "p99_us": 673.806,
+            "max_us": 790.076
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 964,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 482,
+            "total_captured": 2,
+            "stored_count": 2,
+            "sampled_out_count": 480,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 506.272,
+            "p95_us": 611.134,
+            "p99_us": 639.37,
+            "max_us": 749.764
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 504.5985,
+            "p95_us": 609.518,
+            "p99_us": 637.784,
+            "max_us": 748.167
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 964,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 482,
+            "total_captured": 8,
+            "stored_count": 8,
+            "sampled_out_count": 474,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 447.8205,
+            "p95_us": 540.031,
+            "p99_us": 607.77,
+            "max_us": 776.947
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 446.316,
+            "p95_us": 535.583,
+            "p99_us": 605.746,
+            "max_us": 774.22
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 99000,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 400.97,
+            "p95_us": 469.238,
+            "p99_us": 510.564,
+            "max_us": 585.937
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 399.5295,
+            "p95_us": 467.706,
+            "p99_us": 509.108,
+            "max_us": 584.537
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 98200,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 397.79,
+            "p95_us": 446.444,
+            "p99_us": 489.34,
+            "max_us": 537.085
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 396.3985,
+            "p95_us": 444.433,
+            "p99_us": 487.946,
+            "max_us": 535.471
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 93800,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        }
+      ],
+      "cloud_field_allowed": false,
+      "full_ring_capture_wall": {
+        "n": 40,
+        "p50_us": 2645.995,
+        "p95_us": 2735.086,
+        "p99_us": 2750.578,
+        "max_us": 2768.291
+      },
+      "full_ring_serialize_wall": {
+        "n": 100,
+        "p50_us": 708.4625,
+        "p95_us": 745.35,
+        "p99_us": 790.751,
+        "max_us": 794.977
+      },
+      "full_ring": {
+        "capture_version": 1,
+        "total_observed": 140,
+        "total_captured": 140,
+        "stored_count": 48,
+        "sampled_out_count": 0,
+        "dropped_count": 92,
+        "overflow_count": 92,
+        "truncated_count": 0,
+        "sampling_overflow_count": 0
+      }
+    },
+    "v3.1.1-run1": {
+      "python": "3.14.10 (main, Nov 11 2026, 00:18:44) [Clang 23.1.3 ]",
+      "ha": "2026.10.4",
+      "platform": "Linux-6.12.115+deb13.1-amd64-x86_64-with-glibc2.41",
+      "machine": "x86_64",
+      "rows": [
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 483.441,
+            "p95_us": 527.778,
+            "p99_us": 554.062,
+            "max_us": 627.729
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 482.007,
+            "p95_us": 525.572,
+            "p99_us": 552.002,
+            "max_us": 626.18
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 450.0065,
+            "p95_us": 560.82,
+            "p99_us": 657.471,
+            "max_us": 983.083
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 448.2885,
+            "p95_us": 555.177,
+            "p99_us": 651.897,
+            "max_us": 980.971
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 444.2275,
+            "p95_us": 496.278,
+            "p99_us": 528.227,
+            "max_us": 662.349
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 442.8315,
+            "p95_us": 494.87,
+            "p99_us": 526.512,
+            "max_us": 660.931
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 643.455,
+            "p95_us": 690.532,
+            "p99_us": 717.14,
+            "max_us": 938.965
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 641.7275,
+            "p95_us": 688.625,
+            "p99_us": 715.527,
+            "max_us": 937.073
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 2404,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 1202,
+            "total_captured": 2,
+            "stored_count": 2,
+            "sampled_out_count": 1200,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 551.1665,
+            "p95_us": 673.831,
+            "p99_us": 754.98,
+            "max_us": 843.56
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 549.5965,
+            "p95_us": 669.672,
+            "p99_us": 752.999,
+            "max_us": 841.835
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 964,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 482,
+            "total_captured": 2,
+            "stored_count": 2,
+            "sampled_out_count": 480,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 541.594,
+            "p95_us": 663.099,
+            "p99_us": 713.877,
+            "max_us": 833.891
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 540.102,
+            "p95_us": 660.685,
+            "p99_us": 712.276,
+            "max_us": 832.399
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 964,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 482,
+            "total_captured": 8,
+            "stored_count": 8,
+            "sampled_out_count": 474,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 460.172,
+            "p95_us": 504.103,
+            "p99_us": 527.894,
+            "max_us": 598.777
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 458.752,
+            "p95_us": 502.297,
+            "p99_us": 526.312,
+            "max_us": 597.34
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 99000,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 420.86,
+            "p95_us": 468.716,
+            "p99_us": 491.209,
+            "max_us": 544.983
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 419.4625,
+            "p95_us": 467.141,
+            "p99_us": 489.784,
+            "max_us": 543.546
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 98200,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 425.986,
+            "p95_us": 489.803,
+            "p99_us": 537.535,
+            "max_us": 616.248
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 424.557,
+            "p95_us": 488.413,
+            "p99_us": 536.091,
+            "max_us": 614.941
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 93800,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        }
+      ],
+      "cloud_field_allowed": false,
+      "full_ring_capture_wall": {
+        "n": 40,
+        "p50_us": 2858.747,
+        "p95_us": 2976.428,
+        "p99_us": 3000.562,
+        "max_us": 3051.872
+      },
+      "full_ring_serialize_wall": {
+        "n": 100,
+        "p50_us": 761.9705,
+        "p95_us": 803.639,
+        "p99_us": 833.856,
+        "max_us": 869.902
+      },
+      "full_ring": {
+        "capture_version": 1,
+        "total_observed": 140,
+        "total_captured": 140,
+        "stored_count": 48,
+        "sampled_out_count": 0,
+        "dropped_count": 92,
+        "overflow_count": 92,
+        "truncated_count": 0,
+        "sampling_overflow_count": 0
+      }
+    },
+    "v3.1.2-run2": {
+      "python": "3.14.10 (main, Nov 11 2026, 00:18:44) [Clang 23.1.3 ]",
+      "ha": "2026.10.4",
+      "platform": "Linux-6.12.115+deb13.1-amd64-x86_64-with-glibc2.41",
+      "machine": "x86_64",
+      "rows": [
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 450.447,
+            "p95_us": 482.117,
+            "p99_us": 516.081,
+            "max_us": 549.021
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 449.045,
+            "p95_us": 480.568,
+            "p99_us": 514.442,
+            "max_us": 547.618
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 414.5235,
+            "p95_us": 470.947,
+            "p99_us": 510.572,
+            "max_us": 579.198
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 412.9765,
+            "p95_us": 469.447,
+            "p99_us": 509.148,
+            "max_us": 577.598
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 414.32,
+            "p95_us": 464.68,
+            "p99_us": 496.195,
+            "max_us": 551.174
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 412.9375,
+            "p95_us": 462.995,
+            "p99_us": 494.734,
+            "max_us": 539.783
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 602.6995,
+            "p95_us": 650.066,
+            "p99_us": 687.113,
+            "max_us": 779.397
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 601.073,
+            "p95_us": 647.01,
+            "p99_us": 685.492,
+            "max_us": 777.735
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 2404,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 1202,
+            "total_captured": 2,
+            "stored_count": 2,
+            "sampled_out_count": 1200,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 508.1375,
+            "p95_us": 607.278,
+            "p99_us": 640.204,
+            "max_us": 739.488
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 506.633,
+            "p95_us": 605.643,
+            "p99_us": 638.653,
+            "max_us": 737.895
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 964,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 482,
+            "total_captured": 2,
+            "stored_count": 2,
+            "sampled_out_count": 480,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 519.6225,
+            "p95_us": 635.188,
+            "p99_us": 671.613,
+            "max_us": 732.108
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 517.79,
+            "p95_us": 633.498,
+            "p99_us": 669.634,
+            "max_us": 730.109
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 964,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 482,
+            "total_captured": 8,
+            "stored_count": 8,
+            "sampled_out_count": 474,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 433.348,
+            "p95_us": 468.029,
+            "p99_us": 501.714,
+            "max_us": 567.879
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 431.915,
+            "p95_us": 466.599,
+            "p99_us": 497.53,
+            "max_us": 566.451
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 99000,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 395.9485,
+            "p95_us": 451.273,
+            "p99_us": 490.807,
+            "max_us": 532.91
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 394.6035,
+            "p95_us": 449.897,
+            "p99_us": 489.197,
+            "max_us": 531.457
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 98200,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 424.807,
+            "p95_us": 522.701,
+            "p99_us": 643.828,
+            "max_us": 3400.678
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 423.122,
+            "p95_us": 515.857,
+            "p99_us": 590.238,
+            "max_us": 981.753
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 93800,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        }
+      ],
+      "cloud_field_allowed": true,
+      "full_ring_capture_wall": {
+        "n": 40,
+        "p50_us": 2644.5315,
+        "p95_us": 2703.574,
+        "p99_us": 2720.556,
+        "max_us": 2723.091
+      },
+      "full_ring_serialize_wall": {
+        "n": 100,
+        "p50_us": 708.463,
+        "p95_us": 739.342,
+        "p99_us": 760.121,
+        "max_us": 770.125
+      },
+      "full_ring": {
+        "capture_version": 1,
+        "total_observed": 140,
+        "total_captured": 140,
+        "stored_count": 48,
+        "sampled_out_count": 0,
+        "dropped_count": 92,
+        "overflow_count": 92,
+        "truncated_count": 0,
+        "sampling_overflow_count": 0
+      }
+    },
+    "v3.1.2-run1": {
+      "python": "3.14.10 (main, Nov 11 2026, 00:18:44) [Clang 23.1.3 ]",
+      "ha": "2026.10.4",
+      "platform": "Linux-6.12.115+deb13.1-amd64-x86_64-with-glibc2.41",
+      "machine": "x86_64",
+      "rows": [
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 479.258,
+            "p95_us": 534.678,
+            "p99_us": 580.473,
+            "max_us": 637.607
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 477.8295,
+            "p95_us": 531.99,
+            "p99_us": 579.013,
+            "max_us": 635.752
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 437.567,
+            "p95_us": 486.113,
+            "p99_us": 517.269,
+            "max_us": 572.404
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 436.151,
+            "p95_us": 484.651,
+            "p99_us": 515.862,
+            "max_us": 570.983
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 437.839,
+            "p95_us": 488.595,
+            "p99_us": 534.059,
+            "max_us": 596.014
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 436.3085,
+            "p95_us": 487.181,
+            "p99_us": 532.31,
+            "max_us": 594.206
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 634.8615,
+            "p95_us": 702.393,
+            "p99_us": 762.076,
+            "max_us": 867.295
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 633.207,
+            "p95_us": 700.694,
+            "p99_us": 760.432,
+            "max_us": 865.476
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 2404,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 1202,
+            "total_captured": 2,
+            "stored_count": 2,
+            "sampled_out_count": 1200,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 538.629,
+            "p95_us": 652.387,
+            "p99_us": 685.075,
+            "max_us": 747.97
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 536.9665,
+            "p95_us": 650.589,
+            "p99_us": 683.277,
+            "max_us": 746.093
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 964,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 482,
+            "total_captured": 2,
+            "stored_count": 2,
+            "sampled_out_count": 480,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 531.881,
+            "p95_us": 657.748,
+            "p99_us": 1098.147,
+            "max_us": 1650.649
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 530.3565,
+            "p95_us": 651.481,
+            "p99_us": 810.602,
+            "max_us": 1020.159
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 964,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 482,
+            "total_captured": 8,
+            "stored_count": 8,
+            "sampled_out_count": 474,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 455.146,
+            "p95_us": 502.135,
+            "p99_us": 541.458,
+            "max_us": 703.881
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 453.6685,
+            "p95_us": 500.687,
+            "p99_us": 539.976,
+            "max_us": 702.378
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 99000,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 419.411,
+            "p95_us": 468.937,
+            "p99_us": 491.303,
+            "max_us": 545.843
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 417.959,
+            "p95_us": 466.751,
+            "p99_us": 489.828,
+            "max_us": 544.431
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 98200,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 420.321,
+            "p95_us": 472.288,
+            "p99_us": 501.589,
+            "max_us": 583.299
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 418.8675,
+            "p95_us": 470.832,
+            "p99_us": 500.208,
+            "max_us": 581.879
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 93800,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        }
+      ],
+      "cloud_field_allowed": true,
+      "full_ring_capture_wall": {
+        "n": 40,
+        "p50_us": 2820.074,
+        "p95_us": 2895.522,
+        "p99_us": 2915.805,
+        "max_us": 2928.982
+      },
+      "full_ring_serialize_wall": {
+        "n": 100,
+        "p50_us": 752.5635,
+        "p95_us": 788.508,
+        "p99_us": 793.562,
+        "max_us": 816.601
+      },
+      "full_ring": {
+        "capture_version": 1,
+        "total_observed": 140,
+        "total_captured": 140,
+        "stored_count": 48,
+        "sampled_out_count": 0,
+        "dropped_count": 92,
+        "overflow_count": 92,
+        "truncated_count": 0,
+        "sampling_overflow_count": 0
+      }
+    },
+    "v3.1.2-run3": {
+      "python": "3.14.10 (main, Nov 11 2026, 00:18:44) [Clang 23.1.3 ]",
+      "ha": "2026.10.4",
+      "platform": "Linux-6.12.115+deb13.1-amd64-x86_64-with-glibc2.41",
+      "machine": "x86_64",
+      "rows": [
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 463.7345,
+            "p95_us": 494.427,
+            "p99_us": 525.287,
+            "max_us": 585.201
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 462.309,
+            "p95_us": 493.104,
+            "p99_us": 523.67,
+            "max_us": 583.778
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 425.242,
+            "p95_us": 471.65,
+            "p99_us": 502.244,
+            "max_us": 551.402
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 423.898,
+            "p95_us": 470.284,
+            "p99_us": 500.511,
+            "max_us": 549.95
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 425.04,
+            "p95_us": 476.349,
+            "p99_us": 507.074,
+            "max_us": 562.112
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 423.69,
+            "p95_us": 473.309,
+            "p99_us": 504.882,
+            "max_us": 558.827
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 615.379,
+            "p95_us": 649.89,
+            "p99_us": 696.277,
+            "max_us": 717.481
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 613.8315,
+            "p95_us": 648.335,
+            "p99_us": 694.71,
+            "max_us": 716.005
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 2404,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 1202,
+            "total_captured": 2,
+            "stored_count": 2,
+            "sampled_out_count": 1200,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 515.3965,
+            "p95_us": 619.386,
+            "p99_us": 648.672,
+            "max_us": 710.246
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 513.7845,
+            "p95_us": 617.862,
+            "p99_us": 647.07,
+            "max_us": 708.649
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 964,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 482,
+            "total_captured": 2,
+            "stored_count": 2,
+            "sampled_out_count": 480,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 516.1485,
+            "p95_us": 622.85,
+            "p99_us": 655.057,
+            "max_us": 810.085
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 514.5595,
+            "p95_us": 621.306,
+            "p99_us": 653.492,
+            "max_us": 808.49
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 964,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 482,
+            "total_captured": 8,
+            "stored_count": 8,
+            "sampled_out_count": 474,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 445.6145,
+            "p95_us": 489.579,
+            "p99_us": 525.821,
+            "max_us": 611.91
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 444.219,
+            "p95_us": 488.153,
+            "p99_us": 524.356,
+            "max_us": 610.326
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 99000,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 408.596,
+            "p95_us": 455.186,
+            "p99_us": 479.957,
+            "max_us": 533.986
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 407.232,
+            "p95_us": 453.696,
+            "p99_us": 478.526,
+            "max_us": 532.529
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 98200,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 408.588,
+            "p95_us": 458.588,
+            "p99_us": 488.024,
+            "max_us": 552.872
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 407.1755,
+            "p95_us": 457.184,
+            "p99_us": 486.729,
+            "max_us": 536.083
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 93800,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        }
+      ],
+      "cloud_field_allowed": true,
+      "full_ring_capture_wall": {
+        "n": 40,
+        "p50_us": 2638.892,
+        "p95_us": 2761.776,
+        "p99_us": 2786.695,
+        "max_us": 2822.794
+      },
+      "full_ring_serialize_wall": {
+        "n": 100,
+        "p50_us": 706.486,
+        "p95_us": 744.193,
+        "p99_us": 783.768,
+        "max_us": 790.931
+      },
+      "full_ring": {
+        "capture_version": 1,
+        "total_observed": 140,
+        "total_captured": 140,
+        "stored_count": 48,
+        "sampled_out_count": 0,
+        "dropped_count": 92,
+        "overflow_count": 92,
+        "truncated_count": 0,
+        "sampling_overflow_count": 0
+      }
+    },
+    "v3.1.3-run2": {
+      "python": "3.14.10 (main, Nov 11 2026, 00:18:44) [Clang 23.1.3 ]",
+      "ha": "2026.10.4",
+      "platform": "Linux-6.12.115+deb13.1-amd64-x86_64-with-glibc2.41",
+      "machine": "x86_64",
+      "rows": [
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 450.6115,
+            "p95_us": 480.975,
+            "p99_us": 529.073,
+            "max_us": 573.909
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 449.187,
+            "p95_us": 479.675,
+            "p99_us": 527.485,
+            "max_us": 572.579
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 415.3755,
+            "p95_us": 472.904,
+            "p99_us": 514.734,
+            "max_us": 592.946
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 413.947,
+            "p95_us": 470.635,
+            "p99_us": 511.52,
+            "max_us": 591.397
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 414.9955,
+            "p95_us": 464.979,
+            "p99_us": 505.249,
+            "max_us": 632.149
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 413.5315,
+            "p95_us": 463.351,
+            "p99_us": 493.884,
+            "max_us": 630.701
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 589.5555,
+            "p95_us": 631.501,
+            "p99_us": 688.053,
+            "max_us": 734.163
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 587.9165,
+            "p95_us": 623.063,
+            "p99_us": 684.624,
+            "max_us": 732.596
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 2402,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 1201,
+            "total_captured": 1,
+            "stored_count": 1,
+            "sampled_out_count": 1200,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 501.324,
+            "p95_us": 607.49,
+            "p99_us": 655.745,
+            "max_us": 713.829
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 499.044,
+            "p95_us": 605.91,
+            "p99_us": 650.576,
+            "max_us": 712.116
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 482,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 241,
+            "total_captured": 1,
+            "stored_count": 1,
+            "sampled_out_count": 240,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 490.5375,
+            "p95_us": 597.766,
+            "p99_us": 631.06,
+            "max_us": 713.418
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 488.984,
+            "p95_us": 596.114,
+            "p99_us": 626.802,
+            "max_us": 697.127
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 482,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 241,
+            "total_captured": 4,
+            "stored_count": 4,
+            "sampled_out_count": 237,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 434.019,
+            "p95_us": 473.789,
+            "p99_us": 514.496,
+            "max_us": 553.057
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 432.6055,
+            "p95_us": 468.004,
+            "p99_us": 512.64,
+            "max_us": 551.529
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 99000,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 396.227,
+            "p95_us": 443.986,
+            "p99_us": 483.209,
+            "max_us": 516.61
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 394.7995,
+            "p95_us": 440.643,
+            "p99_us": 471.744,
+            "max_us": 515.223
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 98200,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 397.6595,
+            "p95_us": 460.236,
+            "p99_us": 502.446,
+            "max_us": 551.111
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 396.1755,
+            "p95_us": 458.4,
+            "p99_us": 495.281,
+            "max_us": 549.681
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 93800,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        }
+      ],
+      "cloud_field_allowed": true,
+      "full_ring_capture_wall": {
+        "n": 40,
+        "p50_us": 2653.8465,
+        "p95_us": 2743.885,
+        "p99_us": 2761.095,
+        "max_us": 2765.206
+      },
+      "full_ring_serialize_wall": {
+        "n": 100,
+        "p50_us": 706.2225,
+        "p95_us": 750.056,
+        "p99_us": 785.055,
+        "max_us": 795.182
+      },
+      "full_ring": {
+        "capture_version": 1,
+        "total_observed": 140,
+        "total_captured": 140,
+        "stored_count": 48,
+        "sampled_out_count": 0,
+        "dropped_count": 92,
+        "overflow_count": 92,
+        "truncated_count": 0,
+        "sampling_overflow_count": 0
+      }
+    },
+    "v3.1.3-run3": {
+      "python": "3.14.10 (main, Nov 11 2026, 00:18:44) [Clang 23.1.3 ]",
+      "ha": "2026.10.4",
+      "platform": "Linux-6.12.115+deb13.1-amd64-x86_64-with-glibc2.41",
+      "machine": "x86_64",
+      "rows": [
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 449.517,
+            "p95_us": 500.069,
+            "p99_us": 537.757,
+            "max_us": 638.416
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 448.177,
+            "p95_us": 498.701,
+            "p99_us": 536.248,
+            "max_us": 637.07
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 410.0835,
+            "p95_us": 456.215,
+            "p99_us": 506.426,
+            "max_us": 633.532
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 408.721,
+            "p95_us": 454.553,
+            "p99_us": 504.88,
+            "max_us": 631.917
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 411.843,
+            "p95_us": 462.547,
+            "p99_us": 522.094,
+            "max_us": 594.292
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 410.464,
+            "p95_us": 461.137,
+            "p99_us": 520.701,
+            "max_us": 592.599
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 583.7145,
+            "p95_us": 640.282,
+            "p99_us": 740.037,
+            "max_us": 909.105
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 582.1285,
+            "p95_us": 638.232,
+            "p99_us": 738.478,
+            "max_us": 907.189
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 2402,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 1201,
+            "total_captured": 1,
+            "stored_count": 1,
+            "sampled_out_count": 1200,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 501.2785,
+            "p95_us": 625.377,
+            "p99_us": 753.911,
+            "max_us": 903.037
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 499.8345,
+            "p95_us": 622.805,
+            "p99_us": 722.149,
+            "max_us": 858.197
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 482,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 241,
+            "total_captured": 1,
+            "stored_count": 1,
+            "sampled_out_count": 240,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 490.0445,
+            "p95_us": 605.316,
+            "p99_us": 626.453,
+            "max_us": 833.381
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 488.269,
+            "p95_us": 603.7,
+            "p99_us": 624.671,
+            "max_us": 831.422
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 482,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 241,
+            "total_captured": 4,
+            "stored_count": 4,
+            "sampled_out_count": 237,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 431.8015,
+            "p95_us": 464.149,
+            "p99_us": 537.886,
+            "max_us": 659.446
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 430.404,
+            "p95_us": 462.746,
+            "p99_us": 536.428,
+            "max_us": 653.572
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 99000,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 393.9655,
+            "p95_us": 461.154,
+            "p99_us": 491.995,
+            "max_us": 535.049
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 392.592,
+            "p95_us": 459.822,
+            "p99_us": 490.655,
+            "max_us": 533.629
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 98200,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 392.146,
+            "p95_us": 444.905,
+            "p99_us": 479.934,
+            "max_us": 524.322
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 390.7505,
+            "p95_us": 443.501,
+            "p99_us": 478.55,
+            "max_us": 522.878
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 93800,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        }
+      ],
+      "cloud_field_allowed": true,
+      "full_ring_capture_wall": {
+        "n": 40,
+        "p50_us": 2636.823,
+        "p95_us": 2726.076,
+        "p99_us": 2730.752,
+        "max_us": 2732.733
+      },
+      "full_ring_serialize_wall": {
+        "n": 100,
+        "p50_us": 707.9025,
+        "p95_us": 739.404,
+        "p99_us": 772.797,
+        "max_us": 802.675
+      },
+      "full_ring": {
+        "capture_version": 1,
+        "total_observed": 140,
+        "total_captured": 140,
+        "stored_count": 48,
+        "sampled_out_count": 0,
+        "dropped_count": 92,
+        "overflow_count": 92,
+        "truncated_count": 0,
+        "sampling_overflow_count": 0
+      }
+    },
+    "v3.1.3-run1": {
+      "python": "3.14.10 (main, Nov 11 2026, 00:18:44) [Clang 23.1.3 ]",
+      "ha": "2026.10.4",
+      "platform": "Linux-6.12.115+deb13.1-amd64-x86_64-with-glibc2.41",
+      "machine": "x86_64",
+      "rows": [
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 478.004,
+            "p95_us": 511.365,
+            "p99_us": 532.523,
+            "max_us": 602.907
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 476.548,
+            "p95_us": 509.114,
+            "p99_us": 530.893,
+            "max_us": 601.366
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 438.4885,
+            "p95_us": 486.807,
+            "p99_us": 514.777,
+            "max_us": 542.069
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 437.046,
+            "p95_us": 485.021,
+            "p99_us": 512.827,
+            "max_us": 540.343
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 439.872,
+            "p95_us": 536.76,
+            "p99_us": 642.476,
+            "max_us": 4340.987
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 438.3605,
+            "p95_us": 533.711,
+            "p99_us": 640.725,
+            "max_us": 944.672
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 602.193,
+            "p95_us": 710.612,
+            "p99_us": 918.948,
+            "max_us": 1768.647
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 600.6135,
+            "p95_us": 708.381,
+            "p99_us": 790.414,
+            "max_us": 913.151
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 103000,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 2402,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 1201,
+            "total_captured": 1,
+            "stored_count": 1,
+            "sampled_out_count": 1200,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 502.8945,
+            "p95_us": 605.812,
+            "p99_us": 637.27,
+            "max_us": 731.966
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 501.3765,
+            "p95_us": 604.309,
+            "p99_us": 635.904,
+            "max_us": 730.36
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 102200,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 482,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 241,
+            "total_captured": 1,
+            "stored_count": 1,
+            "sampled_out_count": 240,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": true,
+          "listeners": 108,
+          "wall": {
+            "n": 1000,
+            "p50_us": 515.4635,
+            "p95_us": 631.781,
+            "p99_us": 670.105,
+            "max_us": 763.402
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 513.957,
+            "p95_us": 630.232,
+            "p99_us": 668.588,
+            "max_us": 761.701
+          },
+          "sink_counts": {
+            "writes": 103000,
+            "same_native_and_extra": 97800,
+            "child_writes": 23000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 482,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 241,
+            "total_captured": 4,
+            "stored_count": 4,
+            "sampled_out_count": 237,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_host",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 438.9265,
+            "p95_us": 470.376,
+            "p99_us": 509.337,
+            "max_us": 547.094
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 437.5395,
+            "p95_us": 468.937,
+            "p99_us": 507.905,
+            "max_us": 545.604
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 99000,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "identical_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 401.4835,
+            "p95_us": 449.509,
+            "p99_us": 481.929,
+            "max_us": 525.29
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 400.1,
+            "p95_us": 448.06,
+            "p99_us": 480.387,
+            "max_us": 523.899
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 98200,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        },
+        {
+          "scenario": "changed_mixed",
+          "observer": false,
+          "listeners": 104,
+          "wall": {
+            "n": 1000,
+            "p50_us": 403.906,
+            "p95_us": 452.828,
+            "p99_us": 481.575,
+            "max_us": 532.223
+          },
+          "thread_cpu": {
+            "n": 1000,
+            "p50_us": 402.5685,
+            "p95_us": 451.39,
+            "p99_us": 480.242,
+            "max_us": 530.84
+          },
+          "sink_counts": {
+            "writes": 99000,
+            "same_native_and_extra": 93800,
+            "child_writes": 19000
+          },
+          "gc": {
+            "n": 0
+          },
+          "storage_schedule_calls_including_warmup": 0,
+          "capture": {
+            "capture_version": 1,
+            "total_observed": 0,
+            "total_captured": 0,
+            "stored_count": 0,
+            "sampled_out_count": 0,
+            "dropped_count": 0,
+            "overflow_count": 0,
+            "truncated_count": 0,
+            "sampling_overflow_count": 0
+          }
+        }
+      ],
+      "cloud_field_allowed": true,
+      "full_ring_capture_wall": {
+        "n": 40,
+        "p50_us": 2712.5525,
+        "p95_us": 2789.63,
+        "p99_us": 2815.424,
+        "max_us": 2817.33
+      },
+      "full_ring_serialize_wall": {
+        "n": 100,
+        "p50_us": 748.5115,
+        "p95_us": 852.094,
+        "p99_us": 875.314,
+        "max_us": 915.627
+      },
+      "full_ring": {
+        "capture_version": 1,
+        "total_observed": 140,
+        "total_captured": 140,
+        "stored_count": 48,
+        "sampled_out_count": 0,
+        "dropped_count": 92,
+        "overflow_count": 92,
+        "truncated_count": 0,
+        "sampling_overflow_count": 0
+      }
+    }
+  }
+}

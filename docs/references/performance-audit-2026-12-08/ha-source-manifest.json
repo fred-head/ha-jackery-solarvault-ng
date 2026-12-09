@@ -1,0 +1,38 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/home-assistant/core/2026.11.3/homeassistant/helpers/entity.py",
+    "file": "verified-helpers-entity.py",
+    "sha256": "d1f254d6eeabc2d88b5327151a2cee9ee465d420da3fda61d720e8561b2d9ac3",
+    "bytes": 73173
+  },
+  {
+    "url": "https://raw.githubusercontent.com/home-assistant/core/2026.11.3/homeassistant/core.py",
+    "file": "verified-core.py",
+    "sha256": "5671149ec3405c4ec81eed05f58e3c392dafe0af141ec6ac7ea1a2b4b658d038",
+    "bytes": 106269
+  },
+  {
+    "url": "https://raw.githubusercontent.com/home-assistant/core/2026.11.3/homeassistant/components/sensor/entity.py",
+    "file": "verified-components-sensor-entity.py",
+    "sha256": "5d1e82b6507fd00739eb1063a9df72279fe72bdca3bd520df1ae3f2d5ddb18fb",
+    "bytes": 39219
+  },
+  {
+    "url": "https://raw.githubusercontent.com/home-assistant/core/2026.11.3/homeassistant/components/mqtt/client.py",
+    "file": "verified-components-mqtt-client.py",
+    "sha256": "3879b70775abb71b38dc373b3513b7d393c0063f0ad7d8dbdb7114fc143e09c7",
+    "bytes": 60279
+  },
+  {
+    "url": "https://raw.githubusercontent.com/home-assistant/core/2026.11.3/homeassistant/helpers/storage.py",
+    "file": "verified-helpers-storage.py",
+    "sha256": "f004ea812a9840a7aae8a1269e482be9361e303424a4a47d2b6bab5c40201064",
+    "bytes": 25020
+  },
+  {
+    "url": "https://raw.githubusercontent.com/home-assistant/core/2026.11.3/homeassistant/helpers/entity_registry.py",
+    "file": "verified-helpers-entity_registry.py",
+    "sha256": "a16d82bb68ceb680875c9fd8905d7c6f30d0cd39ed7ee7a12ded2c4a9d565088",
+    "bytes": 122167
+  }
+]

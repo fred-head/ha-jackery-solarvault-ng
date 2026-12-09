@@ -1,0 +1,50 @@
+{
+  "v3.1.1": {
+    "commit": "9f02ac34c3526d8dc4c72fd2d900cff3f9b93fcf",
+    "files": {
+      "sensor.py": "5da426e94189ee51d96fdfb1144dba756db8c94cb7b00f52cbbe6de38307e664",
+      "protocol_capture.py": "ab714446a6ddb16d48635f486c0444722df2e6e9dac3fb4246843ab4093f8778",
+      "child_migration.py": "3a73137be66e91fed1e1c2def816dd81b6c29731e52d8f327c02e33dae834f0e",
+      "protocol_discovery.py": "27ea4a44588668d4455adc77a677a4b698e83a1fe1bd51b0db21cc29ddeb5c20",
+      "coordinator_state.py": "7377f12bcb111f787525d28efdcf85a0b9ab9bfdf57d20980d33aee727a288d5",
+      "transport/mqtt.py": "45c60e2f28e8d53b077fb493271b33993d396e72deb4c6235e9699099868cd63",
+      "entities/sensor_definitions.py": "55beba5e3c4087f074a26b37edb1ba205ac964f9dcd482b2292941bd0b5d81a2",
+      "__init__.py": "d1713e994a802f41453e251c80638a80d5c2985dd48c46947ccd8206d6b41105",
+      "number.py": "2c8a619c8ade4c9e5b32b35b31734370048d826f1bf1c547864774f5881a06cb",
+      "select.py": "4e936545a37e49803edbcb6b71ddc12010e40ac4fb59764436d5ccb1937d39fd",
+      "switch.py": "f34084cdc8312bb77f1f1d5e25c370444d621d1dba9e768f89b1ec50fc1c3e7d"
+    }
+  },
+  "v3.1.2": {
+    "commit": "54be6e018cd3ca9d6440d5ec71de3f13d43292f6",
+    "files": {
+      "sensor.py": "5da426e94189ee51d96fdfb1144dba756db8c94cb7b00f52cbbe6de38307e664",
+      "protocol_capture.py": "ab714446a6ddb16d48635f486c0444722df2e6e9dac3fb4246843ab4093f8778",
+      "child_migration.py": "30cc95a9584dbd06ea940fb8a018d23ea88600fec4617514f815ce721bd17cef",
+      "protocol_discovery.py": "27ea4a44588668d4455adc77a677a4b698e83a1fe1bd51b0db21cc29ddeb5c20",
+      "coordinator_state.py": "7377f12bcb111f787525d28efdcf85a0b9ab9bfdf57d20980d33aee727a288d5",
+      "transport/mqtt.py": "45c60e2f28e8d53b077fb493271b33993d396e72deb4c6235e9699099868cd63",
+      "entities/sensor_definitions.py": "55beba5e3c4087f074a26b37edb1ba205ac964f9dcd482b2292941bd0b5d81a2",
+      "__init__.py": "d1713e994a802f41453e251c80638a80d5c2985dd48c46947ccd8206d6b41105",
+      "number.py": "2c8a619c8ade4c9e5b32b35b31734370048d826f1bf1c547864774f5881a06cb",
+      "select.py": "4e936545a37e49803edbcb6b71ddc12010e40ac4fb59764436d5ccb1937d39fd",
+      "switch.py": "f34084cdc8312bb77f1f1d5e25c370444d621d1dba9e768f89b1ec50fc1c3e7d"
+    }
+  },
+  "v3.1.3": {
+    "commit": "ae99b749f06fff535bb51137db3c599c45beab80",
+    "files": {
+      "sensor.py": "5da426e94189ee51d96fdfb1144dba756db8c94cb7b00f52cbbe6de38307e664",
+      "protocol_capture.py": "ab714446a6ddb16d48635f486c0444722df2e6e9dac3fb4246843ab4093f8778",
+      "child_migration.py": "30cc95a9584dbd06ea940fb8a018d23ea88600fec4617514f815ce721bd17cef",
+      "protocol_discovery.py": "7986d6f8e1fc686442a41d1d0f2ad57fffa7ff4473ba0fa42ba838d5251bfcc3",
+      "coordinator_state.py": "7377f12bcb111f787525d28efdcf85a0b9ab9bfdf57d20980d33aee727a288d5",
+      "transport/mqtt.py": "45c60e2f28e8d53b077fb493271b33993d396e72deb4c6235e9699099868cd63",
+      "entities/sensor_definitions.py": "55beba5e3c4087f074a26b37edb1ba205ac964f9dcd482b2292941bd0b5d81a2",
+      "__init__.py": "d1713e994a802f41453e251c80638a80d5c2985dd48c46947ccd8206d6b41105",
+      "number.py": "2c8a619c8ade4c9e5b32b35b31734370048d826f1bf1c547864774f5881a06cb",
+      "select.py": "4e936545a37e49803edbcb6b71ddc12010e40ac4fb59764436d5ccb1937d39fd",
+      "switch.py": "f34084cdc8312bb77f1f1d5e25c370444d621d1dba9e768f89b1ec50fc1c3e7d"
+    }
+  }
+}
