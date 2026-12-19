@@ -303,6 +303,7 @@ class JackeryDataCoordinator:
         self._topic_root = topic_prefix
 
         self._sensors: dict[str, Any] = {}
+        self._child_listener_keys: dict[str, list[str]] | None = None
         self._data_task: asyncio.Task[None] | None = None
         self._subscribed = False
         self._mqtt_transport = JackeryMqttTransport(hass)
@@ -410,11 +411,13 @@ class JackeryDataCoordinator:
     def register_sensor(self, sensor_id: str, entity: Any) -> None:
         """Register an HA entity for its supported MQTT or HTTP update path."""
         self._sensors[sensor_id] = entity
+        self._child_listener_keys = None
 
     def unregister_sensor(self, sensor_id: str) -> None:
         """注销传感器实体."""
         if sensor_id in self._sensors:
             del self._sensors[sensor_id]
+            self._child_listener_keys = None
 
     async def async_start(self) -> None:
         """Own every subscription as soon as it is created; unwind failed starts."""
@@ -1046,11 +1049,20 @@ class JackeryDataCoordinator:
 
     def _entity_keys_for_subdevice(self, sn: str) -> list[str]:
         """Return all registered entity keys (unique_ids) belonging to a sub-device SN."""
-        return [
-            sensor_id
-            for sensor_id, entity in self._sensors.items()
-            if getattr(entity, "_plug_sn", None) == sn or getattr(entity, "_sm_sn", None) == sn
-        ]
+        # Rebuild in registry order after changes, including same-key replacements.
+        # A callback may unregister listeners while an earlier group is in use.
+        groups = getattr(self, "_child_listener_keys", None)
+        if groups is None:
+            groups = {}
+            for key, entity in self._sensors.items():
+                plug = getattr(entity, "_plug_sn", None)
+                meter = getattr(entity, "_sm_sn", None)
+                if isinstance(plug, str):
+                    groups.setdefault(plug, []).append(key)
+                if isinstance(meter, str) and meter != plug:
+                    groups.setdefault(meter, []).append(key)
+            self._child_listener_keys = groups
+        return groups.get(sn, [])
 
     def child_identity_allowed(self, sn: str) -> bool:
         """Do not recreate children whose persisted identity could not migrate."""

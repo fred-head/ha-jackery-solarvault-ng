@@ -170,3 +170,29 @@ async def test_repeated_discovery_removal_and_unload():
         await c.async_stop()
         gc.collect()
         assert all(ref() is None for ref in refs)
+
+
+def test_grouping_scans_once_per_registry_revision(coordinator):
+    class CountRegistry(dict):
+        scans = 0
+
+        def items(self):
+            self.scans += 1
+            return super().items()
+
+    c = coordinator
+    registry = c._sensors = CountRegistry()
+    for sn in ("A", "B", "C"):
+        c.register_sensor(sn, meter(c, sn))
+        c._known_plugs.add(sn)
+        c._subdevice_last_seen[sn] = 1
+    for _ in range(10):
+        c._update_subdevice_availability()
+    assert registry.scans == 1
+    c.register_sensor("A", meter(c, "B"))
+    assert c._entity_keys_for_subdevice("B") == ["A", "B"]
+    assert registry.scans == 2
+    c.unregister_sensor("A")
+    assert c._child_listener_keys is None
+    assert c._entity_keys_for_subdevice("B") == ["B"]
+    assert registry.scans == 3
