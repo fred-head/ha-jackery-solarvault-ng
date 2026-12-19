@@ -479,6 +479,8 @@ class ProtocolDiscoveryCapture:
             self._sampling_overflow_count = min(MAX_COUNTER, self._sampling_overflow_count + 1)
             sampling_bytes = compact_size({"sampling_buckets": buckets})
 
+        while len(self._events) > MAX_PROTOCOL_EVENTS:
+            self._evict_oldest_event()
         if not self._events:
             return
 
@@ -492,12 +494,15 @@ class ProtocolDiscoveryCapture:
             # Joining the two objects replaces the adjacent '}{' with one comma.
             header = {**self._raw_metadata(), "events": []}
             raw_bytes = compact_size(header) + sampling_bytes - 1 + event_bytes
-            if len(self._events) <= MAX_PROTOCOL_EVENTS and raw_bytes <= raw_limit:
+            if raw_bytes <= raw_limit:
                 break
-            removed = self._events.pop(0)
+            removed = self._evict_oldest_event()
             event_bytes -= compact_size(removed) + (1 if self._events else 0)
-            self._dropped_count = min(MAX_COUNTER, self._dropped_count + 1)
-            self._overflow_count = min(MAX_COUNTER, self._overflow_count + 1)
+
+    def _evict_oldest_event(self) -> dict[str, Any]:
+        self._dropped_count = min(MAX_COUNTER, self._dropped_count + 1)
+        self._overflow_count = min(MAX_COUNTER, self._overflow_count + 1)
+        return self._events.pop(0)
 
 
 def _validated_sampling_bucket(value: object) -> tuple[str, dict[str, Any]] | None:

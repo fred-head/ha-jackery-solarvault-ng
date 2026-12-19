@@ -613,3 +613,23 @@ async def test_sampling_budget_evicts_oldest_and_preserves_order_on_restore(hass
     assert _observe(restored, bytes([0]), message_type=800, body={}, now=10_001.0)
     assert restored.raw_snapshot()["sampling_overflow_count"] == 2
     await restored.async_clear()
+
+
+async def test_count_eviction_precedes_ring_serialization(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    monkeypatch.setattr(protocol_capture_module, "MAX_PROTOCOL_EVENTS", 2)
+    sizes = []
+
+    def measure(data):
+        if isinstance(data, list):
+            sizes.append(len(data))
+        return compact_size(data)
+
+    monkeypatch.setattr(protocol_capture_module, "compact_size", measure)
+    for i in range(3):
+        assert capture.observe_invalid(topic=TOPIC, payload=bytes([i]), now=10_000 + i)
+    assert sizes == [1, 2, 2]
+    raw = capture.raw_snapshot()
+    assert raw["overflow_count"] == raw["dropped_count"] == 1
+    assert [base64.b64decode(event["payload_base64"]) for event in raw["events"]] == [bytes([1]), bytes([2])]
+    await capture.async_clear()
