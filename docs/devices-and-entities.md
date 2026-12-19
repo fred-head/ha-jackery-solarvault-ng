@@ -188,14 +188,15 @@ has a separate control entity.
 
 ## SmartMeter 3P and Shelly Pro 3EM
 
-The supported three-phase meter paths expose the following entities. Power
-totals are summed across phases. The cumulative phase energy readings are
-separate per-phase totals; do not add them to the total energy reading.
+The supported three-phase meter paths expose the following entities. The
+MQTT total power sensors show the meter-reported totals. The separate
+SolarVault energy-flow calculation can fall back to phase sums. The
+cumulative phase energy readings are separate per-phase totals.
 
 | Entity name | Type | MQTT field | Range | Options | Meaning |
 | --- | --- | --- | --- | --- | --- |
-| Total grid import power | Sensor | <code>tPhasePw</code> | — | — | Summed current grid import power across the phases. |
-| Total grid export power | Sensor | <code>tnPhasePw</code> | — | — | Summed current grid export power across the phases. |
+| Total grid import power | Sensor | <code>tPhasePw</code> | — | — | Total grid import power reported by the meter. |
+| Total grid export power | Sensor | <code>tnPhasePw</code> | — | — | Total grid export power reported by the meter. |
 | L1 import power | Sensor | <code>aPhasePw</code> | — | — | Current grid import power on phase L1. |
 | L2 import power | Sensor | <code>bPhasePw</code> | — | — | Current grid import power on phase L2. |
 | L3 import power | Sensor | <code>cPhasePw</code> | — | — | Current grid import power on phase L3. |
@@ -213,6 +214,52 @@ separate per-phase totals; do not add them to the total energy reading.
 | SmartMeter communication mode | Sensor | <code>commMode</code> | Codes 1, 2 | LAN; Cloud | Communication mode displayed as LAN or Cloud. |
 | SmartMeter communication status | Sensor | <code>commState</code> | Codes 0, 1 | Offline; Online | Online/offline status of the meter. |
 | SmartMeter IP address | Sensor | <code>wip</code> | — | — | IP address reported for the SmartMeter. |
+
+### Optional reduced MQTT attributes
+
+Open the Jackery integration's configuration for the SolarVault and enable
+**Reduce MQTT SmartMeter attributes** to limit repeated attributes on MQTT
+three-phase meters, including the Shelly Pro 3EM and HTO907A. The setting is
+off by default. Saving reloads that config entry. After the meter reports
+again, power attributes appear only on their matching power sensors and
+configuration codes appear on **SmartMeter communication mode**. Turn the
+option off and save to restore the previous attributes after the next meter
+reports.
+
+In the default mode, all 19 MQTT sensors for the meter carry all ten attributes.
+For example, a template can read `state_attr('sensor.meter_ip_address', 'import_l1_w')`.
+Use the following source entities in reduced mode. Replace the illustrative
+entity IDs with the IDs in your HA installation.
+
+| Attribute | Source entity in reduced mode | Updated Jinja expression |
+| --- | --- | --- |
+| `import_l1_w` | L1 import power | `state_attr('sensor.meter_l1_import_power', 'import_l1_w')` |
+| `import_l2_w` | L2 import power | `state_attr('sensor.meter_l2_import_power', 'import_l2_w')` |
+| `import_l3_w` | L3 import power | `state_attr('sensor.meter_l3_import_power', 'import_l3_w')` |
+| `import_total_w` | Total grid import power | `state_attr('sensor.meter_total_grid_import_power', 'import_total_w')` |
+| `export_l1_w` | L1 export power | `state_attr('sensor.meter_l1_export_power', 'export_l1_w')` |
+| `export_l2_w` | L2 export power | `state_attr('sensor.meter_l2_export_power', 'export_l2_w')` |
+| `export_l3_w` | L3 export power | `state_attr('sensor.meter_l3_export_power', 'export_l3_w')` |
+| `export_total_w` | Total grid export power | `state_attr('sensor.meter_total_grid_export_power', 'export_total_w')` |
+| `sche_phase` | SmartMeter communication mode | `state_attr('sensor.meter_communication_mode', 'sche_phase')` |
+| `fun_form` | SmartMeter communication mode | `state_attr('sensor.meter_communication_mode', 'fun_form')` |
+
+For automations that react to one of these attributes, update the trigger's
+entity as well as the template. Use `state_attr` to preserve the raw value
+and type. For numeric power calculations, `states('sensor.meter_l1_import_power')
+| float(none)` reads the sensor's HA state and gives `none` for `unknown`
+or `unavailable`. The sensor converts numeric MQTT values to numbers and HA
+presents its state as a string. A sensor can retain its last state when a
+message has no usable reading. Total power sensor states do not substitute
+the calculated grid-flow fallback.
+
+Check that the target entity is enabled and has received its own reading.
+If you require a value only while the sensor is usable, guard the attribute
+read with `has_value('sensor.meter_l1_import_power')`. A disabled or missing
+entity provides no alternate attribute in reduced mode. The same applies
+to the configuration codes when the communication mode sensor is disabled
+or the meter has yet to report a usable `commMode`. Templates that need
+the previous cross-entity access can keep the option off.
 
 ## Other sub-device entities
 
