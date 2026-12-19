@@ -196,3 +196,55 @@ def test_grouping_scans_once_per_registry_revision(coordinator):
     assert c._child_listener_keys is None
     assert c._entity_keys_for_subdevice("B") == ["B"]
     assert registry.scans == 3
+
+
+def test_one_search_and_copy_for_19_meter_entities(coordinator):
+    class Source(list):
+        searches = 0
+
+        def __iter__(self):
+            self.searches += 1
+            return super().__iter__()
+
+    c = coordinator
+    calls = []
+    for key, cfg in SUBDEVICE_SENSORS["ct_3phase"].items():
+        e = JackerySubDeviceSensor("M", 3, key, cfg, c, "entry", data_key="cts", sensor_group="ct_3phase")
+        e.async_write_ha_state = lambda key=key: calls.append(key)
+        c.register_sensor(key, e)
+    row = {cfg["key"]: 1 for cfg in SUBDEVICE_SENSORS["ct_3phase"].values()}
+    src = Source([dict(row, deviceSn="M")])
+    data = {"cts": src}
+    for i in range(1, 4):
+        src[0]["aPhasePw"] = i
+        c._distribute_data(data)
+        assert src.searches == i
+        assert calls == list(c._sensors) * i
+        assert len({id(e._raw_data) for e in c._sensors.values()}) == 1
+        assert e._raw_data["aPhasePw"] == i
+        with pytest.raises(TypeError):
+            e._raw_data["aPhasePw"] = 55
+
+
+def test_exception_drops_temporary_lookup(coordinator):
+    c = coordinator
+    e = meter(c)
+    c.register_sensor("m", e)
+    data = {"cts": [dict(sn="M", aPhasePw=12)]}
+    with patch.object(e, "async_write_ha_state", side_effect=RuntimeError("boom")), pytest.raises(RuntimeError):
+        c._distribute_data(data)
+    data["cts"][0]["aPhasePw"] = 21
+    c._distribute_data(data)
+    assert e.native_value == 21
+
+
+def test_synchronous_write_mutates_row(coordinator):
+    c = coordinator
+    left, right = meter(c), meter(c)
+    data = {"cts": [dict(sn="M", aPhasePw=1)]}
+    left.async_write_ha_state = lambda: data["cts"][0].update(aPhasePw=0)
+    c.register_sensor("left", left)
+    c.register_sensor("right", right)
+    c._distribute_data(data)
+    assert left.native_value == 1
+    assert right.native_value == 0

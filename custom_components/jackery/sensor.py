@@ -36,6 +36,7 @@ from .devices.classification import (
     classify_device,
 )
 from .devices.classification import should_create_plug_switch as should_create_plug_switch
+from .devices.lookup import SensorLookup
 from .diagnostics_observation import (
     DiagnosticsObservationSnapshot,
     DiagnosticsObservationState,
@@ -1419,18 +1420,31 @@ class JackeryDataCoordinator:
 
     def _distribute_data(self, data: dict) -> None:
         """Distribute MQTT data only to entities supporting that callback."""
+        lookup = None
         # HTTP-only sensors share this registry; callbacks may unregister entities.
         for entity in list(self._sensors.values()):
             update = getattr(entity, "_update_from_coordinator", None)
             if callable(update):
                 sn = getattr(entity, "_plug_sn", None)
                 if sn is not None and not self._subdevice_is_available(sn, time.time()):
+                    lookup = None
                     # Cached values must not undo a child's timeout during fan-out.
                     if entity.available:
                         entity._attr_available = False
                         entity.async_write_ha_state()
                     continue
-                update(data)
+                if (
+                    sn is not None
+                    and getattr(update, "__func__", None) is JackerySubDeviceSensor._update_from_coordinator
+                    and not entity._use_expansion
+                ):
+                    if lookup is None:
+                        lookup = SensorLookup()
+                    update(data, lookup)
+                else:
+                    # Other callbacks may mutate the cache or dispatch recursively.
+                    lookup = None
+                    update(data)
 
     def _mark_all_offline(self) -> None:
         """Mark MQTT entities offline, preserving independent HTTP and energy counters."""
@@ -2150,7 +2164,7 @@ class JackerySubDeviceSensor(SensorEntity):
         self._coordinator.unregister_sensor(self._attr_unique_id)
         await super().async_will_remove_from_hass()
 
-    def _update_from_coordinator(self, data: dict) -> None:
+    def _update_from_coordinator(self, data: dict, lookup: SensorLookup | None = None) -> None:
         """Receive data from coordinator."""
         if self._use_expansion:
             exp_data = (data.get("expansion_batteries") or {}).get(self._plug_sn)
@@ -2174,13 +2188,15 @@ class JackerySubDeviceSensor(SensorEntity):
         if not source or not isinstance(source, list):
             return
 
-        my_plug = next((p for p in source if (p.get("sn") == self._plug_sn or p.get("deviceSn") == self._plug_sn)), None)
+        my_plug = (lookup or SensorLookup()).resolve(source, self._plug_sn)
         if not my_plug:
             return
 
-        self._raw_data = dict(my_plug)
+        self._raw_data = my_plug
 
         target_key = self._sensor_config.get("key")
+        if target_key is None:
+            return
 
         # Direct field access: ct_3phase (HTO907A, cts, devType=3) and
         # collector (HTO910A, collectors, devType=4) — no subType phase mapping.
