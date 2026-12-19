@@ -9,6 +9,8 @@ Changes in **Unreleased** are planned for a future release.
 
 ### Changed
 
+- Reduce repeated child listener scans, device lookups and shallow copies
+  during MQTT updates while keeping entity reporting and attributes intact.
 - Reduce synchronous work in the optional Protocol Observer for known MQTT
   messages and sampled captures. Preserve discovery counters, storage formats
   and sampling intervals.

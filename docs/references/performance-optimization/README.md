@@ -8,7 +8,7 @@ tracks the separate investigation into sporadic HA state calculation warnings.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 1 | [Protocol Observer and capture persistence](01-protocol-observer.md) | Implemented and measured offline |
-| 2 | Per-device processing, lookups and cache copies | Planned |
+| 2 | [Per-device processing, lookups and cache copies](02-device-processing.md) | Implemented and measured offline |
 | 3 | Smartmeter attributes and redundant state-changed events | Planned |
 | 4 | Targeted entity updates and redundant HA writes | Planned |
 
