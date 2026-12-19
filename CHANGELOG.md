@@ -7,6 +7,13 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+### Added
+
+- Add a disabled-by-default option to reduce repeated MQTT SmartMeter
+  attributes and attribute-only Home Assistant state changes. Power
+  attributes remain on their matching sensors and configuration codes
+  remain on the communication mode sensor.
+
 ### Changed
 
 - Reduce repeated child listener scans, device lookups and shallow copies

@@ -45,6 +45,7 @@
                     "topic_prefix": "Préfixe de topic MQTT",
                     "smartmeter_http_poll": "Interroger le SmartMeter via HTTP (tension, courant, puissance réactive, …)",
                     "smartmeter_poll_interval": "Intervalle d'interrogation du SmartMeter (secondes)",
+                    "reduce_smartmeter_attributes": "Réduire les attributs MQTT du SmartMeter",
                     "cloud_firmware_enabled": "Vérifier les versions du micrologiciel via le cloud Jackery",
                     "cloud_firmware_account": "Compte Jackery (e-mail ou téléphone)",
                     "cloud_firmware_password": "Mot de passe du compte Jackery",
@@ -55,6 +56,7 @@
                     "bmslog_capture_enabled": "Activer la capture expérimentale des journaux BMS"
                 },
                 "data_description": {
+                    "reduce_smartmeter_attributes": "Chaque attribut de puissance reste sur le capteur de puissance correspondant. Les codes de configuration du compteur restent sur le capteur du mode de communication. Vérifiez les modèles et les automatisations qui lisent ces attributs avant d’activer cette option.",
                     "cloud_firmware_enabled": "Une fois activée, l'intégration se connecte à Jackery et vérifie l'appareil principal ainsi que chaque batterie d'extension connue toutes les 24 heures. Jackery n'autorise qu'une seule connexion active ; la connexion de Home Assistant vous déconnecte donc de l'application officielle Jackery. Cette fonction est indépendante du MQTT local et désactivée par défaut.",
                     "cloud_firmware_account": "Requis uniquement lorsque les vérifications du micrologiciel cloud sont activées. Utilisez l'adresse e-mail ou le numéro de téléphone de votre compte Jackery.",
                     "cloud_firmware_password": "Laissez vide pour conserver le mot de passe enregistré. Il est stocké dans cette entrée de configuration Home Assistant et n'est pas inclus dans les diagnostics de l'intégration.",

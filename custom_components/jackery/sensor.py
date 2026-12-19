@@ -295,6 +295,7 @@ class JackeryDataCoordinator:
         alert_capture: AlertCapture | None = None,
         bmslog_capture: BmslogCapture | None = None,
         cloud_firmware_monitor: CloudFirmwareMonitor | None = None,
+        reduce_smartmeter_attributes: bool = False,
     ) -> None:
         self.hass = hass
         self._topic_prefix = topic_prefix
@@ -302,6 +303,7 @@ class JackeryDataCoordinator:
         self._mqtt_host = mqtt_host
         self._device_sn = device_sn
         self._topic_root = topic_prefix
+        self.reduce_smartmeter_attributes = reduce_smartmeter_attributes
 
         self._sensors: dict[str, Any] = {}
         self._child_listener_keys: dict[str, list[str]] | None = None
@@ -2357,19 +2359,26 @@ class JackerySubDeviceSensor(SensorEntity):
             sub_type: Any = raw.get("subType")
             attrs["sub_type_label"] = CT_SUBTYPE_MAP.get(sub_type)
         if self._data_key == "cts" and self._dev_type == 3:
-            # SmartMeter 3P (HTO907A)
-            attrs.update({
-                "import_l1_w": raw.get("aPhasePw"),
-                "import_l2_w": raw.get("bPhasePw"),
-                "import_l3_w": raw.get("cPhasePw"),
-                "import_total_w": raw.get("tPhasePw"),
-                "export_l1_w": raw.get("anPhasePw"),
-                "export_l2_w": raw.get("bnPhasePw"),
-                "export_l3_w": raw.get("cnPhasePw"),
-                "export_total_w": raw.get("tnPhasePw"),
-                "sche_phase": raw.get("schePhase"),
-                "fun_form": raw.get("funForm"),
-            })
+            if getattr(self._coordinator, "reduce_smartmeter_attributes", False) is not True:
+                attrs.update({
+                    "import_l1_w": raw.get("aPhasePw"),
+                    "import_l2_w": raw.get("bPhasePw"),
+                    "import_l3_w": raw.get("cPhasePw"),
+                    "import_total_w": raw.get("tPhasePw"),
+                    "export_l1_w": raw.get("anPhasePw"),
+                    "export_l2_w": raw.get("bnPhasePw"),
+                    "export_l3_w": raw.get("cnPhasePw"),
+                    "export_total_w": raw.get("tnPhasePw"),
+                    "sche_phase": raw.get("schePhase"),
+                    "fun_form": raw.get("funForm"),
+                })
+            elif self._attr_device_class == SensorDeviceClass.POWER:
+                # The MQTT power definitions point directly to the original raw fields.
+                attrs[f"{self._sensor_key}_w"] = raw.get(self._sensor_config["key"])
+            elif self._sensor_key == "comm_mode":
+                # Keep the meter's configuration codes together on its diagnostic entity.
+                attrs["sche_phase"] = raw.get("schePhase")
+                attrs["fun_form"] = raw.get("funForm")
         elif self._data_key == "cts":
             attrs.update({
                 "tPhasePw": raw.get("tPhasePw"),
