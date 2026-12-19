@@ -121,6 +121,11 @@ async def replay():
                     step("message", lambda: c._handle_message(m))
                 if not r.devices:
                     continue
+                if case == "B":
+                    step("phase", lambda: c._handle_message(r.msg(102, dict(deviceSn="METER", aPhasePw=777))))
+                    meter_ids = {e.entity_id for e in c._sensors.values() if getattr(e, "_plug_sn", None) == "METER"}
+                    changed = [event for event in trace if event[0] == "state_changed" and event[1] in meter_ids]
+                    assert len(changed) == len(meter_ids) == 19
                 if case == "C":
                     step("http", lambda: c._distribute_http_data("METER", {"freq": 50}))
                     step("http timeout", lambda: c._mark_http_sensors_unavailable("METER"))
@@ -171,10 +176,10 @@ async def replay():
                 now += s.OFFLINE_TIMEOUT
                 step("expire", c._update_subdevice_availability)
                 step("recover", lambda: c._handle_message(r.start[1]))
-                step("remove", lambda: c._remove_subdevice_from_ha("METER"))
-                step("rediscover", lambda: c._handle_message(r.start[1]))
                 if case == "C":
                     step("http recovery", lambda: c._distribute_http_data("METER", {"freq": 49}))
+                step("remove", lambda: c._remove_subdevice_from_ha("METER"))
+                step("rediscover", lambda: c._handle_message(r.start[1]))
                 step("unregister", lambda: [c.unregister_sensor(k) for k in tuple(c._sensors)])
                 await c.async_stop()
                 step("stop", lambda: None)

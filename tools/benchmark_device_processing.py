@@ -117,6 +117,7 @@ class Replay:
         self.host = host
         self.devices = arrays(case)
         self.writes = writes
+        self.ids = {}
         cap = None
         if observer:
             with patch("custom_components.jackery.protocol_capture.private_entry_store", return_value=Store()):
@@ -146,7 +147,9 @@ class Replay:
         for e in entities:
             e.hass = self.hass
             domain = type(e).__module__.split(".")[-1]
-            e.entity_id = f"{domain}.{self.host.lower()}_{len(self.c._sensors)}"
+            identity = (domain, e.unique_id)
+            index = self.ids.setdefault(identity, len(self.ids))
+            e.entity_id = f"{domain}.{self.host.lower()}_{index}"
             e._verified_state_writable = True
             e._attr_name = "Synthetic"
             e._attr_translation_key = None
@@ -171,6 +174,7 @@ class Replay:
 
     def check(self):
         assert not self.c.diagnostics_observation().protocol.error_counters
+        assert len({e.entity_id for e in self.c._sensors.values()}) == len(self.c._sensors)
 
     def mixed(self):
         for i in range(8):
@@ -285,6 +289,8 @@ def operations(r):
         if name == "async_fire_internal":
             total[frame.f_locals["event_type"]] += 1
 
+    c._handle_message(r.start[0])
+    reg.scans = reg.checked = 0
     sys.setprofile(count)
     try:
         c._handle_message(r.start[0])
@@ -293,7 +299,7 @@ def operations(r):
         )
     finally:
         sys.setprofile(None)
-    total.update(scans=reg.scans, checked=reg.checked, listeners=len(reg))
+    total.update(scans=reg.scans, checked=reg.checked, listeners=len(reg), messages=2)
     sources = []
     for key in ("cts", "plugs", "collectors"):
         if key in c._data_cache:
