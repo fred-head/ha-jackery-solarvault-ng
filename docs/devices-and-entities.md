@@ -261,6 +261,30 @@ to the configuration codes when the communication mode sensor is disabled
 or the meter has yet to report a usable `commMode`. Templates that need
 the previous cross-entity access can keep the option off.
 
+## Optional MQTT state-write reduction
+
+Open **Settings → Devices & services → Jackery → Configure** for the SolarVault
+and enable **Reduce repeated MQTT state writes**. The setting is off by default
+and applies to that config entry. Saving reloads the entry. To restore the
+previous reporting behavior, turn the setting off and save again.
+
+With the option enabled, a read-only MQTT sensor can skip an unchanged report
+when a message from another device merely redistributes its cached reading.
+This applies to SolarVault and Work Mode sensors as well as MQTT SmartMeter,
+CT, collector, plug and expansion-battery sensors. Identical reports from
+the sensor's own device continue to update its report timestamp. Value,
+attribute and availability changes continue to be published, including when
+a meter update changes the SolarVault's calculated grid or home power.
+HTTP polling and control entities use their existing reporting behavior.
+The **Reduce MQTT SmartMeter attributes** setting can be used independently.
+
+An automation or template that reads `states.sensor.example.last_reported`
+may see an older timestamp. A skipped write also omits its `state_reported`
+event. In either mode, `last_reported` can advance from cached values, so it
+does not by itself establish when a device measured a value. Review any
+freshness rule or event listener that expects a report on every MQTT update.
+Keep the setting off if that reporting cadence is required.
+
 ## Other sub-device entities
 
 ### CT meter

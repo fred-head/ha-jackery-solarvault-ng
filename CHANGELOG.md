@@ -9,6 +9,9 @@ Changes in **Unreleased** are planned for a future release.
 
 ### Added
 
+- Add a disabled-by-default option to skip unchanged MQTT sensor writes
+  triggered by reports from other devices. Skipped writes no longer advance
+  the sensor's `last_reported` timestamp.
 - Add a disabled-by-default option to reduce repeated MQTT SmartMeter
   attributes and attribute-only Home Assistant state changes. Power
   attributes remain on their matching sensors and configuration codes
