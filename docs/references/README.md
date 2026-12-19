@@ -12,6 +12,7 @@ dashboards, and troubleshooting.
 | Device support | [Public device and entity matrix](../devices-and-entities.md) |
 | Diagnostics | [Diagnostics architecture](diagnostics-architecture.md), [Protocol Discovery](protocol-discovery.md) |
 | Performance investigation | [v3.1.1–v3.1.3 audit, 2026-12-08](performance-audit-2026-12-08/report.md) |
+| Performance optimization | [Phase overview and measurements](performance-optimization/README.md) |
 | Upstream comparison | [Feature matrix](upstream-feature-matrix.md) |
 
 Keep these references aligned with the implementation. Historical plans,

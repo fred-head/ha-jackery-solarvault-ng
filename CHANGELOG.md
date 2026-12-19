@@ -7,6 +7,12 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+### Changed
+
+- Reduce synchronous work in the optional Protocol Observer for known MQTT
+  messages and sampled captures. Preserve discovery counters, storage formats
+  and sampling intervals.
+
 ## [3.1.3] - 2026-12-03
 
 ### Fixed

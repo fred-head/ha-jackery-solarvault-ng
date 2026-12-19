@@ -173,6 +173,12 @@ and raw-export size limits are unchanged. Known messages produce no raw sample;
 new fields, mismatches, unsupported message/device identifiers, unknown
 commands, and malformed envelopes still use the passive capture path.
 
+The observer tracks mutations with an instance-local revision. Even when no
+sampling signal is emitted, a traversal drop can advance the revision and
+request persistence. Each accepted observation requests at most one delayed
+save. The revision is absent from diagnostics and storage. See the
+[performance measurements](performance-optimization/01-protocol-observer.md).
+
 ## Maintainer sources
 
 * HA field handling: `entities/sensor_definitions.py`, `number.py`,
