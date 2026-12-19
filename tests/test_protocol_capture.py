@@ -570,3 +570,46 @@ async def test_admission_checks_structure_once_and_avoids_ring_copies(hass, monk
         assert capture.observe_invalid(topic=TOPIC, payload=b"bad", now=10_001)
     assert checks == [MAX_PROTOCOL_STRUCTURE_STORAGE_BYTES]
     await capture.async_clear()
+
+
+async def test_pending_samples_survive_stop_reload_and_clear(hass) -> None:
+    from custom_components.jackery.sensor import JackeryDataCoordinator
+
+    capture = _capture(hass)
+    coordinator = JackeryDataCoordinator(hass, "hb", None, None, "HOST_A", protocol_discovery_capture=capture)
+    coordinator.config_entry_id = "protocol-entry"
+    assert _observe(capture, b"example", now=10_000.0)
+    assert not _observe(capture, b"example", now=10_001.0)
+    expected = capture._serialize()
+    await coordinator.async_stop()
+    restored = _capture(hass)
+    await restored.async_load()
+    assert restored._serialize() == expected
+    assert not _observe(restored, b"example", now=14_000.0)
+    await restored.async_clear()
+    await restored.async_flush()
+    fresh = _capture(hass)
+    await fresh.async_load()
+    assert fresh.raw_snapshot()["total_observed"] == 0
+    assert fresh.snapshot().structures == ()
+    assert _observe(fresh, b"example", now=14_001.0)
+    await fresh.async_clear()
+
+
+async def test_sampling_budget_evicts_oldest_and_preserves_order_on_restore(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    for i in range(3):
+        assert _observe(capture, bytes([i]), message_type=800 + i, body={}, now=10_000.0)
+    buckets = capture._serialize()["raw_capture"]["sampling_buckets"]
+    exact = compact_size({"sampling_buckets": buckets[1:]})
+    monkeypatch.setattr(protocol_capture_module, "MAX_PROTOCOL_SAMPLING_STORAGE_BYTES", exact)
+    capture._enforce_limits()
+    assert capture._serialize()["raw_capture"]["sampling_buckets"] == buckets[1:]
+    assert capture.raw_snapshot()["sampling_overflow_count"] == 1
+    await capture.async_flush()
+    restored = _capture(hass)
+    await restored.async_load()
+    assert restored._serialize() == capture._serialize()
+    assert _observe(restored, bytes([0]), message_type=800, body={}, now=10_001.0)
+    assert restored.raw_snapshot()["sampling_overflow_count"] == 2
+    await restored.async_clear()

@@ -1315,3 +1315,17 @@ def test_overflows_advance_revision(kind, make_body, limit, counter) -> None:
     _observe(state, kind or 500 + limit, body)
     assert getattr(state.snapshot(), counter) == 1
     assert state.revision != before
+
+
+async def test_disabled_coordinator_skips_observer_construction_and_invalid_traffic(hass, monkeypatch) -> None:
+    def unexpected(*args, **kwargs):
+        pytest.fail("Disabled coordinator allocated or called the observer")
+
+    monkeypatch.setattr(ProtocolDiscoveryState, "__init__", unexpected)
+    monkeypatch.setattr(ProtocolDiscoveryCapture, "__init__", unexpected)
+    monkeypatch.setattr(ProtocolDiscoveryCapture, "observe_invalid", unexpected)
+    coordinator = _coordinator(hass, enabled=False)
+    _receive(coordinator, 2, {"pvPw": 0})
+    coordinator._handle_message(FakeMqttMsg("hb/device/HOST/status", "{"))
+    await coordinator.async_stop()
+    assert coordinator._protocol_discovery_capture is None
