@@ -1426,6 +1426,10 @@ class JackeryDataCoordinator:
 
     def _distribute_data(self, data: dict) -> None:
         """Distribute MQTT data only to entities supporting that callback."""
+        # A nested dispatch may change which row matches first, even if the
+        # previously selected row itself is unchanged. Keep only a generation.
+        self._dispatch_generation = getattr(self, "_dispatch_generation", 0) + 1
+        generation = self._dispatch_generation
         lookup = None
         # HTTP-only sensors share this registry; callbacks may unregister entities.
         for entity in list(self._sensors.values()):
@@ -1444,7 +1448,8 @@ class JackeryDataCoordinator:
                     and getattr(update, "__func__", None) is JackerySubDeviceSensor._update_from_coordinator
                     and not entity._use_expansion
                 ):
-                    if lookup is None:
+                    if lookup is None or generation != self._dispatch_generation:
+                        generation = self._dispatch_generation
                         lookup = SensorLookup()
                     update(data, lookup)
                 else:

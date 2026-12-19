@@ -273,3 +273,22 @@ def test_only_identical_aliases_skip_a_second_scan(coordinator):
     assert c._known_plugs == {"P", "Q"}
     assert c._merge_subdevice_point_update(dict(sn="Q", outPw=0))
     assert second[1]["outPw"] == 0 and "outPw" not in first[0]
+
+
+def test_reentrant_dispatch_can_change_first_match(coordinator):
+    c = coordinator
+    left, right = meter(c), meter(c)
+    data = {"cts": [dict(deviceSn="X", aPhasePw=2), dict(sn="M", aPhasePw=1)]}
+    seen = []
+
+    def reenter():
+        left.async_write_ha_state = lambda: None
+        data["cts"][0]["sn"] = "M"
+        c._distribute_data(data)
+
+    left.async_write_ha_state = reenter
+    right.async_write_ha_state = lambda: seen.append(right.native_value)
+    c.register_sensor("left", left)
+    c.register_sensor("right", right)
+    c._distribute_data(data)
+    assert seen == [2, 2]
