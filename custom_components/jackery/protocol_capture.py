@@ -277,15 +277,16 @@ class ProtocolDiscoveryCapture:
         """Observe structure and sample at most one relevant original payload."""
         if not isinstance(topic, str) or not self._accepts_topic(topic):
             return False
-        before = self._state.snapshot()
+        before = self._state.revision
         findings = self._state.observe(
             raw_envelope,
             body,
             message_type=message_type,
             now=now,
         )
-        self._state.enforce_storage_budget(MAX_PROTOCOL_STRUCTURE_STORAGE_BYTES)
-        changed = self._state.snapshot() != before
+        changed = self._state.revision != before
+        if changed:
+            self._state.enforce_storage_budget(MAX_PROTOCOL_STRUCTURE_STORAGE_BYTES)
         captured = False
         if findings:
             captured = self._consider_payload(

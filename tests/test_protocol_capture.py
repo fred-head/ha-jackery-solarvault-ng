@@ -449,3 +449,35 @@ async def test_protocol_store_is_private_versioned_and_entry_scoped(hass, monkey
             True,
         ),
     ]
+
+
+async def test_known_messages_do_no_snapshot_budget_or_storage_work(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    assert _observe(capture, b"example")
+    await capture.async_flush()
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("Unchanged observation performed storage or snapshot work")
+
+    with monkeypatch.context() as scoped:
+        for name in ("snapshot", "to_storage", "enforce_storage_budget"):
+            scoped.setattr(capture.state, name, unexpected)
+        for name in ("_schedule_save", "_serialize", "_enforce_limits"):
+            scoped.setattr(capture, name, unexpected)
+        assert not _observe(capture, b"known", body={"batSoc": 0, "pvPw": 0})
+    await capture.async_clear()
+
+
+async def test_traversal_without_signals_schedules_persistence(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    saves = []
+    monkeypatch.setattr(capture, "_schedule_save", lambda: saves.append(capture.snapshot()))
+    assert not _observe(capture, b"many", body={"cts": [{}] * 20}, message_type=101)
+    assert len(saves) == 1
+    assert saves[0].traversal_dropped == 4
+    assert capture.raw_snapshot()["total_observed"] == 0
+    await capture.async_flush()
+    restored = _capture(hass)
+    await restored.async_load()
+    assert restored.snapshot() == saves[0]
+    await restored.async_clear()
