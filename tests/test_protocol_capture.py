@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 from copy import deepcopy
 
@@ -481,3 +482,43 @@ async def test_traversal_without_signals_schedules_persistence(hass, monkeypatch
     await restored.async_load()
     assert restored.snapshot() == saves[0]
     await restored.async_clear()
+
+
+async def test_one_save_per_finding_including_invalid_rejected_and_dropped(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    saves = []
+    monkeypatch.setattr(capture, "_schedule_save", lambda: saves.append(True))
+    for payload, expected in ((b"a", True), (b"a", False), (None, False)):
+        for invalid in (False, True):
+            saves.clear()
+            if invalid:
+                result = capture.observe_invalid(topic=TOPIC, payload=payload, now=10_000)
+            else:
+                result = _observe(capture, payload, body={"unknown": 1})
+            assert result is expected
+            assert saves == [True]
+    raw = capture.raw_snapshot()
+    assert raw["total_observed"] == 6
+    assert raw["total_captured"] == raw["dropped_count"] == raw["sampled_out_count"] == 2
+    await capture.async_clear()
+
+
+async def test_sampling_interval_skips_hash_but_keeps_digest_window(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    for i in range(MAX_INITIAL_SAMPLES):
+        assert _observe(capture, str(i).encode())
+    payload = b"unique" * 1000
+    original = hashlib.sha256
+
+    def checked(data):
+        assert data != payload
+        return original(data)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(hashlib, "sha256", checked)
+        assert not _observe(capture, payload, now=13_599)
+    assert not _observe(capture, b"0", now=13_600)
+    assert _observe(capture, payload, now=13_600)
+    assert _observe(capture, b"0", now=17_200)
+    assert capture.raw_snapshot()["sampled_out_count"] == 2
+    await capture.async_clear()

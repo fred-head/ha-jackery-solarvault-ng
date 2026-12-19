@@ -313,7 +313,7 @@ class ProtocolDiscoveryCapture:
         """Sample malformed bytes only after exact configured-host topic match."""
         if not isinstance(topic, str) or not self._accepts_topic(topic):
             return False
-        return self._consider_payload(
+        captured = self._consider_payload(
             topic=topic,
             payload=payload,
             findings=(DiscoverySignal("invalid_envelope", "invalid_envelope"),),
@@ -321,6 +321,8 @@ class ProtocolDiscoveryCapture:
             qos=qos,
             retain=retain,
         )
+        self._schedule_save()
+        return captured
 
     def _accepts_topic(self, topic: object) -> bool:
         return (
@@ -344,7 +346,6 @@ class ProtocolDiscoveryCapture:
         raw_payload = _payload_bytes(payload)
         if raw_payload is None:
             self._dropped_count = min(MAX_COUNTER, self._dropped_count + 1)
-            self._schedule_save()
             return False
 
         reason = findings[0].reason
@@ -354,7 +355,6 @@ class ProtocolDiscoveryCapture:
             separators=(",", ":"),
         ).encode("ascii")
         bucket_id = hashlib.sha256(identity_material).hexdigest()
-        digest = hashlib.sha256(raw_payload).hexdigest()
         bucket = self._sampling.get(bucket_id)
         if bucket is None:
             if len(self._sampling) >= MAX_SAMPLING_BUCKETS:
@@ -366,11 +366,13 @@ class ProtocolDiscoveryCapture:
             bucket = {"sample_count": 0, "last_sample_at": 0.0, "digests": []}
             self._sampling[bucket_id] = bucket
 
-        if digest in bucket["digests"] or (
-            bucket["sample_count"] >= MAX_INITIAL_SAMPLES and now - bucket["last_sample_at"] < SAMPLE_INTERVAL_SECONDS
-        ):
+        if bucket["sample_count"] >= MAX_INITIAL_SAMPLES and now - bucket["last_sample_at"] < SAMPLE_INTERVAL_SECONDS:
             self._sampled_out_count = min(MAX_COUNTER, self._sampled_out_count + 1)
-            self._schedule_save()
+            return False
+
+        digest = hashlib.sha256(raw_payload).hexdigest()
+        if digest in bucket["digests"]:
+            self._sampled_out_count = min(MAX_COUNTER, self._sampled_out_count + 1)
             return False
 
         bucket["sample_count"] = min(MAX_COUNTER, bucket["sample_count"] + 1)
@@ -396,7 +398,6 @@ class ProtocolDiscoveryCapture:
         )
         self._total_captured = min(MAX_COUNTER, self._total_captured + 1)
         self._enforce_limits()
-        self._schedule_save()
         return True
 
     def raw_snapshot(self) -> dict[str, Any]:
