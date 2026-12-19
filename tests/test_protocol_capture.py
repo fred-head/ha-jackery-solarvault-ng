@@ -11,6 +11,7 @@ import pytest
 
 from custom_components.jackery import DOMAIN
 from custom_components.jackery import capture_storage as capture_storage_module
+from custom_components.jackery import protocol_capture as protocol_capture_module
 from custom_components.jackery.capture_storage import compact_size
 from custom_components.jackery.protocol_capture import (
     MAX_INITIAL_SAMPLES,
@@ -521,4 +522,51 @@ async def test_sampling_interval_skips_hash_but_keeps_digest_window(hass, monkey
     assert _observe(capture, payload, now=13_600)
     assert _observe(capture, b"0", now=17_200)
     assert capture.raw_snapshot()["sampled_out_count"] == 2
+    await capture.async_clear()
+
+
+@pytest.mark.parametrize("limit", ["MAX_PROTOCOL_RAW_STORAGE_BYTES", "MAX_PROTOCOL_STORE_BYTES"])
+async def test_compact_ring_size_matches_storage_at_exact_boundary(hass, monkeypatch, limit) -> None:
+    prefix = 'hb/ä"'
+    topic = f"{prefix}/device/HOST_A/status"
+    capture = _capture(hass, prefix=prefix)
+    for i in range(11):
+        assert _observe(capture, str(i).encode(), topic=topic, now=10_000 + i * 3600)
+
+    def size():
+        data = capture._serialize()
+        return compact_size(data if limit == "MAX_PROTOCOL_STORE_BYTES" else data["raw_capture"])
+
+    boundary = size()
+    monkeypatch.setattr(protocol_capture_module, limit, boundary)
+    capture._enforce_limits()
+    assert size() == boundary
+    monkeypatch.setattr(protocol_capture_module, limit, boundary - 1)
+    capture._enforce_limits()
+    assert size() < boundary
+    assert capture.raw_snapshot()["stored_count"] == 10
+    # Removing nine more records changes both stored_count and overflow_count width.
+    monkeypatch.setattr(protocol_capture_module, limit, size() - 9 * (compact_size(capture._events[0]) + 1) + 1)
+    capture._enforce_limits()
+    assert size() == getattr(protocol_capture_module, limit)
+    assert capture.raw_snapshot()["stored_count"] == 1
+    assert capture.raw_snapshot()["overflow_count"] == 10
+    await capture.async_clear()
+
+
+async def test_admission_checks_structure_once_and_avoids_ring_copies(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    checks = []
+    enforce = capture.state.enforce_storage_budget
+
+    def counted(budget):
+        checks.append(budget)
+        enforce(budget)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(capture.state, "enforce_storage_budget", counted)
+        scoped.setattr(capture, "_raw_storage", lambda: pytest.fail("Copied the ring for a size check"))
+        assert _observe(capture, b"example")
+        assert capture.observe_invalid(topic=TOPIC, payload=b"bad", now=10_001)
+    assert checks == [MAX_PROTOCOL_STRUCTURE_STORAGE_BYTES]
     await capture.async_clear()
