@@ -42,7 +42,12 @@ def normalize_payload_fields(payload: dict[str, Any]) -> dict[str, Any]:
     by a non-null alias.
     """
     result = dict(payload)
+    apply_field_aliases(result)
+    return result
 
+
+def apply_field_aliases(result: dict[str, Any]) -> None:
+    """Fill canonical fields in an owned mapping without copying unrelated keys."""
     if result.get("gridInPw") is None and result.get("gridBuyPw") is not None:
         result["gridInPw"] = result["gridBuyPw"]
     if result.get("gridOutPw") is None and result.get("gridSellPw") is not None:
@@ -50,7 +55,6 @@ def normalize_payload_fields(payload: dict[str, Any]) -> dict[str, Any]:
     if result.get("workMode") is None and result.get("workModel") is not None:
         result["workMode"] = result["workModel"]
 
-    return result
 
 
 def extract_flat_body(raw_data: dict[str, Any]) -> dict[str, Any]:

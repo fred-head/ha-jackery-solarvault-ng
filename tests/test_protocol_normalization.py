@@ -3,6 +3,7 @@
 import pytest
 
 from custom_components.jackery.protocol.normalization import (
+    apply_field_aliases,
     extract_flat_body,
     normalize_payload_fields,
 )
@@ -102,3 +103,15 @@ def test_flat_body_extraction_does_not_mutate_input():
     result = extract_flat_body(raw_data)
     assert raw_data == before
     assert result is not raw_data
+
+
+def test_owned_cache_aliases_preserve_zero_null_and_nested_data():
+    nested = [{"deviceSn": "M"}]
+    cache = dict(cts=nested, gridInPw=0, gridBuyPw=10, gridOutPw=None, gridSellPw=0, workModel=None)
+    apply_field_aliases(cache)
+    assert cache["cts"] is nested
+    assert cache["gridInPw"] == cache["gridOutPw"] == 0
+    assert "workMode" not in cache
+    cache.update(workModel=4, gridSellPw=42)
+    apply_field_aliases(cache)
+    assert cache["workMode"] == 4 and cache["gridOutPw"] == 0

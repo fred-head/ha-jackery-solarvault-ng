@@ -105,7 +105,7 @@ from .protocol.network import (
 from .protocol.network import (
     wifi_is_disconnected as _wifi_is_disconnected,
 )
-from .protocol.normalization import normalize_payload_fields
+from .protocol.normalization import apply_field_aliases, normalize_payload_fields
 from .protocol.routing import (
     MessageRoute,
     RoutingDecision,
@@ -1358,7 +1358,7 @@ class JackeryDataCoordinator:
     def _calculate_energy_flow(self, data: dict) -> dict:
         """Normalize/cache runtime inputs, then delegate pure energy calculation."""
         try:
-            data.update(normalize_payload_fields(data))
+            apply_field_aliases(data)
             freshness: dict[str, SourceFreshness] | None = None
             if self is not None:
                 now = time.time()
