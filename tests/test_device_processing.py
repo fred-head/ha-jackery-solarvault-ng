@@ -248,3 +248,28 @@ def test_synchronous_write_mutates_row(coordinator):
     c._distribute_data(data)
     assert left.native_value == 1
     assert right.native_value == 0
+
+
+def test_only_identical_aliases_skip_a_second_scan(coordinator):
+    class Source(list):
+        visits = 0
+
+        def __iter__(self):
+            self.visits += 1
+            return super().__iter__()
+
+    c = coordinator
+    first = Source([dict(sn="P", devType=6)])
+    second = Source(first.copy())
+    c._data_cache.update(plugs=first, plug=first)
+    c._check_for_new_plugs(c._data_cache)
+    assert first.visits == 1
+    c._data_cache["plug"] = second
+    with patch("custom_components.jackery.sensor.classify_device", side_effect=AssertionError("known child")):
+        c._check_for_new_plugs(c._data_cache)
+    assert first.visits == 2 and second.visits == 1
+    second.append(dict(sn="Q", devType=6))
+    c._check_for_new_plugs(c._data_cache)
+    assert c._known_plugs == {"P", "Q"}
+    assert c._merge_subdevice_point_update(dict(sn="Q", outPw=0))
+    assert second[1]["outPw"] == 0 and "outPw" not in first[0]

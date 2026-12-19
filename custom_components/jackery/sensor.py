@@ -864,8 +864,8 @@ class JackeryDataCoordinator:
             for item in raw_plugs:
                 if not isinstance(item, dict):
                     continue
-                classification = classify_device(item, ClassificationContext.PLUG_ARRAY)
                 if item.get("devType") is None:
+                    classification = classify_device(item, ClassificationContext.PLUG_ARRAY)
                     item = {**item, "devType": classification.dev_type}
                 new_plugs.append(item)
                 sn = _subdevice_sn(item)
@@ -882,8 +882,8 @@ class JackeryDataCoordinator:
             for item in raw_cts:
                 if not isinstance(item, dict):
                     continue
-                classification = classify_device(item, ClassificationContext.CT_ARRAY)
                 if item.get("devType") is None:
+                    classification = classify_device(item, ClassificationContext.CT_ARRAY)
                     item = {**item, "devType": classification.dev_type}
                 new_cts.append(item)
                 sn = _subdevice_sn(item)
@@ -928,6 +928,8 @@ class JackeryDataCoordinator:
         # 1. Known device → patch in place (skip null values, they carry no information)
         for key in ("plugs", "plug", "cts", "collectors"):
             items = self._data_cache.get(key)
+            if key == "plug" and items is self._data_cache.get("plugs"):
+                continue  # The identical list was already searched without a match.
             if not isinstance(items, list):
                 continue
             for item in items:
@@ -1131,6 +1133,8 @@ class JackeryDataCoordinator:
         all_devices = []
         for key in ("plugs", "plug", "cts", "collectors"):
             items = data.get(key)
+            if key == "plug" and items is data.get("plugs"):
+                continue  # Array merges normally publish the same list under both names.
             if isinstance(items, list):
                 all_devices.extend(items)
 
@@ -1167,6 +1171,8 @@ class JackeryDataCoordinator:
         new_switch_entities = []
         for plug in all_devices:
             sn = plug.get("deviceSn") or plug.get("sn")
+            if not sn or sn in self._known_plugs:
+                continue
             classification = classify_device(plug)
             dev_type = classification.dev_type
             sub_type = plug.get("subType")
@@ -1177,7 +1183,7 @@ class JackeryDataCoordinator:
             if entity_spec is None:
                 continue
 
-            if sn and sn not in self._known_plugs and self.child_identity_allowed(sn):
+            if self.child_identity_allowed(sn):
                 _LOGGER.info(f"Discovered new sub-device: {sn} (devType={dev_type}, subType={sub_type})")
                 self._child_membership().register(sn)
 
