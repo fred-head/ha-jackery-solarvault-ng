@@ -46,6 +46,7 @@
                     "smartmeter_http_poll": "Poll SmartMeter via HTTP (voltage, current, reactive power, …)",
                     "smartmeter_poll_interval": "SmartMeter poll interval (seconds)",
                     "reduce_smartmeter_attributes": "Reduce MQTT SmartMeter attributes",
+                    "reduce_mqtt_state_writes": "Reduce repeated MQTT state writes",
                     "cloud_firmware_enabled": "Check firmware versions through the Jackery cloud",
                     "cloud_firmware_account": "Jackery account (email or phone)",
                     "cloud_firmware_password": "Jackery account password",
@@ -57,6 +58,7 @@
                 },
                 "data_description": {
                     "reduce_smartmeter_attributes": "Keep each power attribute on its matching power sensor and the meter configuration codes on the communication mode sensor. Review templates and automations that read these attributes before enabling.",
+                    "reduce_mqtt_state_writes": "Skip unchanged sensor reports triggered by MQTT messages from other devices. The last_reported timestamp updates less often when writes are skipped.",
                     "cloud_firmware_enabled": "When enabled, the integration logs in to Jackery and checks the host and each known expansion battery once every 24 hours. Jackery allows only one active login, so a Home Assistant check signs you out of the official Jackery app. This is separate from local MQTT and disabled by default.",
                     "cloud_firmware_account": "Only needed when cloud firmware checks are enabled. Use the email address or phone number for your Jackery account.",
                     "cloud_firmware_password": "Leave blank to keep the saved password. The password is stored in this Home Assistant config entry and is not included in integration diagnostics.",

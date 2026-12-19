@@ -11,7 +11,7 @@ from homeassistant import config_entries
 from homeassistant.components import mqtt
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
-from . import DOMAIN, OPTION_REDUCE_SMARTMETER_ATTRIBUTES
+from . import DOMAIN, OPTION_REDUCE_MQTT_STATE_WRITES, OPTION_REDUCE_SMARTMETER_ATTRIBUTES
 from .alert_capture import OPTION_ALERT_CAPTURE_ENABLED
 from .bmslog_capture import OPTION_BMSLOG_CAPTURE_ENABLED
 from .cloud_firmware import (
@@ -230,6 +230,7 @@ class JackeryOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             new_options = {
                 "smartmeter_http_poll": user_input["smartmeter_http_poll"],
                 "smartmeter_poll_interval": user_input["smartmeter_poll_interval"],
+                OPTION_REDUCE_MQTT_STATE_WRITES: user_input.get(OPTION_REDUCE_MQTT_STATE_WRITES, False),
                 OPTION_REDUCE_SMARTMETER_ATTRIBUTES: user_input.get(OPTION_REDUCE_SMARTMETER_ATTRIBUTES, False),
                 CLOUD_FIRMWARE_ENABLED: cloud_enabled,
                 OPTION_PROTOCOL_DISCOVERY_ENABLED: user_input[
@@ -247,6 +248,7 @@ class JackeryOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 for key, default in (
                     ("smartmeter_http_poll", False),
                     ("smartmeter_poll_interval", DEFAULT_SMARTMETER_POLL_INTERVAL),
+                    (OPTION_REDUCE_MQTT_STATE_WRITES, False),
                     (OPTION_REDUCE_SMARTMETER_ATTRIBUTES, False),
                     (CLOUD_FIRMWARE_ENABLED, False),
                     (OPTION_PROTOCOL_DISCOVERY_ENABLED, False),
@@ -316,6 +318,10 @@ class JackeryOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                     "smartmeter_poll_interval",
                     default=current_options.get("smartmeter_poll_interval", DEFAULT_SMARTMETER_POLL_INTERVAL),
                 ): vol.All(int, vol.Range(min=2, max=60)),
+                vol.Required(
+                    OPTION_REDUCE_MQTT_STATE_WRITES,
+                    default=current_options.get(OPTION_REDUCE_MQTT_STATE_WRITES, False),
+                ): bool,
                 vol.Required(
                     OPTION_REDUCE_SMARTMETER_ATTRIBUTES,
                     default=current_options.get(OPTION_REDUCE_SMARTMETER_ATTRIBUTES, False),
