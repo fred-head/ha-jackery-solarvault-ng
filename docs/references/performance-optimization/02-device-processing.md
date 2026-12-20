@@ -474,9 +474,8 @@ bleibt hypothetisch. Die sporadischen 0,934 bis 1,095 Sekunden wurden
 nicht erklärt. Dafür wäre eine zeitgleiche passive Messung auf dem Pi
 erforderlich.
 
-Phase 3 sollte zuerst attributbedingte Änderungen pro Entity und die
-Nutzung von Phasenattributen durch Templates und Automationen erfassen.
-Der beobachtete L1-Fall ist ein reproduzierbarer Vergleichspunkt.
-Phase 4 muss insbesondere die Wirkung gleicher Writes auf
-`last_reported` und `state_reported` berücksichtigen. Beide Schritte
-bleiben offen. Aus dem Replay folgt keine Aussage über Recorder-Zeilen.
+Der beobachtete L1-Fall diente den späteren Experimenten als
+Vergleichspunkt. Beide Experimente wurden zurückgenommen. Diese Phase
+bleibt die Referenz für Attribute und Meldetakt einschließlich
+`last_reported` und `state_reported`. Aus dem Replay folgt keine Aussage
+über Recorder-Zeilen.

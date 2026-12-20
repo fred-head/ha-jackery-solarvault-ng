@@ -7,16 +7,6 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
-### Added
-
-- Add a disabled-by-default option to skip unchanged MQTT sensor writes
-  triggered by reports from other devices. Skipped writes no longer advance
-  the sensor's `last_reported` timestamp.
-- Add a disabled-by-default option to reduce repeated MQTT SmartMeter
-  attributes and attribute-only Home Assistant state changes. Power
-  attributes remain on their matching sensors and configuration codes
-  remain on the communication mode sensor.
-
 ### Changed
 
 - Reduce repeated child listener scans, device lookups and shallow copies
@@ -24,6 +14,13 @@ Changes in **Unreleased** are planned for a future release.
 - Reduce synchronous work in the optional Protocol Observer for known MQTT
   messages and sampled captures. Preserve discovery counters, storage formats
   and sampling intervals.
+
+### Removed
+
+- Withdraw the two experimental performance options from the development
+  branch. MQTT three-phase meters expose the full attribute set and entity
+  reporting keeps its existing cadence. Previously saved settings for these
+  options are ignored.
 
 ## [3.1.3] - 2026-12-03
 

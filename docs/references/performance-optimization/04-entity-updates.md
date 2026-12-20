@@ -1,18 +1,18 @@
 # Phase 4 – MQTT-Entity-Updates
 
-## Baseline und Veröffentlichungsvertrag
+> Historisches Messprotokoll zum zurückgenommenen Entwicklungsstand
+> `daa1c46`. Die Option ist aus dem aktuellen Branch entfernt.
+
+## Baseline und damaliges Verhalten
 
 Der Worktree `/home/fredmin/.cache/tmp/ha-jackery-performance-optimization`
 war sauber. Der vorgefundene HEAD auf `feature/performance-optimization` war
 `a70cd2580fd3b404c1cdd4b36fa1ccb7cd49b86b`, der dokumentierte Abschluss
 von Phase 3. Der private Diagnose-Build liegt im ursprünglichen Worktree.
 
-**Wiederholte MQTT-Zustandsmeldungen reduzieren**
-(`reduce_mqtt_state_writes`) wirkt pro Config Entry und ist standardmäßig
-deaktiviert. Sie kann unabhängig von `reduce_smartmeter_attributes`
-unter **Einstellungen → Geräte & Dienste → Jackery → Konfigurieren**
-aktiviert werden. Speichern lädt den Eintrag neu. Ausschalten und Speichern
-stellt den bisherigen Berichtstakt wieder her.
+Der damalige Schalter `reduce_mqtt_state_writes` wirkte pro Config Entry,
+war standardmäßig aus und konnte unabhängig von der experimentellen
+Attributreduktion gesetzt werden.
 
 Der bisherige Modus meldet auch unveränderte Cache-Werte, wenn der
 bestehende Entity-Callback einen Write auslöst. Im optionalen Modus
@@ -253,6 +253,8 @@ Optionskombinationen, Zeitstempel und Ereignisse, Reload und isolierte
 Config Entries, Registry-Metadaten, Einheiten, `force_update`,
 reentranten Dispatch, HTTP-Freshness, periodischen Quellenwechsel
 und optimistische Serviceaufrufe.
+
+Die folgenden Befehle gelten im historischen Checkout `daa1c46`.
 
 ```bash
 set -eu

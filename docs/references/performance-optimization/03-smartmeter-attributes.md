@@ -1,5 +1,8 @@
 # Phase 3 – Smartmeter-Attribute
 
+> Historisches Messprotokoll zum zurückgenommenen Entwicklungsstand
+> `a70cd25`. Die Option ist aus dem aktuellen Branch entfernt.
+
 ## Ausgangspunkt und Umfang
 
 Die Baseline ist der beim Start vorgefundene HEAD von
@@ -9,22 +12,13 @@ Vor der Änderung erzeugte ein isolierter Type-102-Wechsel von `aPhasePw`
 nach dem Aufwärmen 19 `state_changed`-Ereignisse an den echten MQTT-Smartmeter-Sensoren.
 18 davon änderten ausschließlich `import_l1_w`.
 
-Die neue Option **MQTT-SmartMeter-Attribute reduzieren**
-(`reduce_smartmeter_attributes`) gilt pro SolarVault-Config-Entry und ist
-standardmäßig aus. Fehlt der Schlüssel oder ist er `false`, enthalten alle
-19 Sensoren weiterhin die zehn bisherigen Meterattribute. Die Reduktion
-greift im bestehenden MQTT-Dreiphasenpfad `cts` mit `devType=3`, einschließlich
-Shelly Pro 3EM (Subtyp 2) und HTO907A (Subtyp 5). Die 19 Entity-Definitionen
-umfassen acht Leistungs- und acht Energiesensoren, Kommunikationsmodus,
-Kommunikationsstatus und IP-Adresse.
-
-Die Einstellung wird unter **Einstellungen → Geräte & Dienste → Jackery →
-Konfigurieren** gespeichert. HA lädt den Eintrag neu. Die alten State-Attribute
-verschwinden beim Entladen der Plattform. Sobald der Meter wieder Daten liefert,
-gilt der gewählte Umfang. Ausschalten und Speichern stellt nach dem Reload
-und neuen Meterberichten den bisherigen Attributumfang wieder her. Der
-HA-Registry-Test prüft beide Richtungen und einen zweiten aktiven
-Config Entry mit eigener Einstellung.
+Der damalige Schalter `reduce_smartmeter_attributes` galt pro
+SolarVault-Config-Entry und war standardmäßig aus. Im Standardmodus
+enthielten alle 19 Sensoren weiterhin die zehn bisherigen Meterattribute.
+Die Reduktion griff im MQTT-Dreiphasenpfad `cts` mit `devType=3`,
+einschließlich Shelly Pro 3EM (Subtyp 2) und HTO907A (Subtyp 5). Die 19
+Entity-Definitionen umfassen acht Leistungs- und acht Energiesensoren,
+Kommunikationsmodus, Kommunikationsstatus und IP-Adresse.
 
 Die Änderung betrifft den vorhandenen Attributpfad. IDs, Device-Zuordnung,
 Identitäts- und Metadatenattribute (einschließlich `comm_state`), Sensorwerte,
@@ -189,7 +183,7 @@ ausgeführt. HA-Fixtures und Hassfest benötigten lokale Socket-Rechte.
 
 ## Reproduktion
 
-Vom Phase-3-Worktree mit vorhandener Projekt-`.venv` ausführen. Für die
+Die folgenden Befehle gelten im historischen Checkout `a70cd25` mit vorhandener Projekt-`.venv`. Für die
 Laufzeitmessung einen freien CPU-Kern auswählen.
 
 ```bash
