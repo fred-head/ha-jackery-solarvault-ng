@@ -1,6 +1,7 @@
-"""Verify opt-in attributes with HA's platforms, registry and event bus."""
+"""Verify SmartMeter attributes and compatibility with retired options."""
 
 import asyncio
+from itertools import count
 from unittest.mock import Mock, patch
 
 import pytest
@@ -8,10 +9,9 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EVENT_STATE_CHANGED, EVENT_STATE_REPORTED, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.jackery import DOMAIN, OPTION_REDUCE_SMARTMETER_ATTRIBUTES
+from custom_components.jackery import DOMAIN
 from custom_components.jackery.sensor import OFFLINE_TIMEOUT, SUBDEVICE_SENSORS, JackeryDataCoordinator
 
 from .test_multi_instance_identity import coordinator_for, registry_snapshot, report
@@ -29,6 +29,10 @@ POWER = {
     "export_total": "tnPhasePw",
 }
 ATTRS = {f"{key}_w" for key in POWER} | {"sche_phase", "fun_form"}
+RETIRED_OPTIONS = {
+    "reduce_smartmeter_attributes": True,
+    "reduce_mqtt_state_writes": True,
+}
 
 
 @pytest.fixture
@@ -86,10 +90,8 @@ def meter_state(hass, ids):
 
 
 @pytest.mark.parametrize("subtype", [2, 5])
-@pytest.mark.parametrize("reduced", [None, False, True])
-async def test_smartmeter_event_stream(hass, add_host, subtype, reduced):
-    options = {} if reduced is None else {OPTION_REDUCE_SMARTMETER_ATTRIBUTES: reduced}
-    entry = await add_host("HOST", options)
+async def test_smartmeter_event_stream(hass, add_host, subtype):
+    entry = await add_host("HOST", RETIRED_OPTIONS)
     coordinator = coordinator_for(hass, entry)
     ids = await discover(hass, coordinator, subtype)
     assert len(ids) == 19
@@ -125,44 +127,32 @@ async def test_smartmeter_event_stream(hass, add_host, subtype, reduced):
         await hass.async_block_till_done()
         return before, meter_state(hass, ids)
 
-    assert all(
-        attrs.keys() & ATTRS
-        == (
-            ATTRS
-            if not reduced
-            else {f"{key}_w"}
-            if key in POWER
-            else {"sche_phase", "fun_form"}
-            if key == "comm_mode"
-            else set()
-        )
-        for key, (_, attrs) in meter_state(hass, ids).items()
-    )
-    before, after = await update({"aPhasePw": 0})
+    assert all(attrs.keys() & ATTRS == ATTRS for _, attrs in meter_state(hass, ids).values())
+    _, after = await update({"aPhasePw": 0})
     assert float(after["import_l1"][0]) == 0
     assert type(after["import_l1"][1]["import_l1_w"]) is int
     assert after["import_l1"][1]["import_l1_w"] == 0
-    assert set(changed) == ({"import_l1"} if reduced else set(keys.values()))
-    assert reported == (set(keys.values()) - {"import_l1"} if reduced else set())
+    assert set(changed) == set(keys.values())
+    assert not reported
     assert all(diff == {"import_l1_w"} for _, _, diff in changed.values())
     assert all((old == new) == (key != "import_l1") for key, (old, new, _) in changed.items())
-    assert all(value == before[key] for key, value in after.items() if reduced and key != "import_l1")
 
     multichannel = {field: str(i + 20) for i, field in enumerate(POWER.values())}
     _, after = await update(multichannel)
     assert {key for key, (old, new, _) in changed.items() if old != new} == POWER.keys()
-    assert set(changed) == (POWER.keys() if reduced else set(keys.values()))
+    assert set(changed) == set(keys.values())
+    expected_power = {f"{key}_w": multichannel[field] for key, field in POWER.items()}
+    for _, attrs in after.values():
+        assert {key: attrs[key] for key in expected_power} == expected_power
     for key, field in POWER.items():
-        state, attrs = after[key]
-        assert attrs[f"{key}_w"] == multichannel[field]
-        assert float(state) == float(multichannel[field])
+        assert float(after[key][0]) == float(multichannel[field])
 
     before, after = await update({"devType": 3, "aPhaseEgy": 42}, 23)
     assert set(changed) == {"import_energy_l1"}
     assert float(after["import_energy_l1"][0]) == pytest.approx(0.42)
     assert before["import_energy_l1"][1] == after["import_energy_l1"][1]
     before, after = await update({"schePhase": 0, "funForm": 7})
-    assert set(changed) == ({"comm_mode"} if reduced else set(keys.values()))
+    assert set(changed) == set(keys.values())
     assert all(old == new and diff == {"sche_phase", "fun_form"} for old, new, diff in changed.values())
     assert after["comm_mode"][1]["sche_phase"] == 0
     assert after["comm_mode"][1]["fun_form"] == 7
@@ -193,74 +183,79 @@ async def test_smartmeter_event_stream(hass, add_host, subtype, reduced):
     assert after["import_l1"][1]["import_l1_w"] == 9
 
 
-async def test_smartmeter_option_reload_both_directions_and_disabled_target(hass, add_host):
-    legacy = await add_host("LEGACY", {})
-    reduced = await add_host("REDUCED", {OPTION_REDUCE_SMARTMETER_ATTRIBUTES: True})
-    old_legacy = coordinator_for(hass, legacy)
-    other = coordinator_for(hass, reduced)
-    ids = await discover(hass, old_legacy, 5)
+@pytest.mark.parametrize(
+    "legacy_options",
+    [{key: value} for key, value in RETIRED_OPTIONS.items()] + [RETIRED_OPTIONS],
+    ids=["attributes", "writes", "both"],
+)
+async def test_retired_options_setup_save_and_reload(hass, add_host, monkeypatch, legacy_options):
+    entry = await add_host("HOST", {"smartmeter_poll_interval": 15, **legacy_options})
+    original = coordinator_for(hass, entry)
+    ids = await discover(hass, original, 5)
+    registry = registry_snapshot(hass, entry)
+    clock = count(1800000000)
+    monkeypatch.setattr("homeassistant.helpers.entity.timer", lambda: next(clock))
+    reported = []
 
-    async def http_snapshot(coordinator):
-        await coordinator._create_http_sensors("METER")
+    @callback
+    def meter_event(data):
+        return data["entity_id"] in ids.values()
+
+    @callback
+    def on_reported(event):
+        reported.append(event.data["entity_id"])
+
+    hass.bus.async_listen(EVENT_STATE_REPORTED, on_reported, event_filter=meter_event)
+
+    async def verify_meter(coordinator):
+        expected = {f"{key}_w": 10 for key in POWER} | {"sche_phase": 4, "fun_form": 5}
+        reports_before = {}
+        for entity_id in ids.values():
+            state = hass.states.get(entity_id)
+            attrs = {key: state.attributes[key] for key in ATTRS}
+            assert attrs == expected
+            assert all(type(value) is int for value in attrs.values())
+            reports_before[entity_id] = (state.last_changed, state.last_updated, state.last_reported)
+
+        reported.clear()
+        report(coordinator, {"pvPw": 0}, 106)
         await hass.async_block_till_done()
-        coordinator._distribute_http_data("METER", {"freq": 50, "volt1": 231})
-        return {
-            entity.entity_id: (state.state, dict(state.attributes))
-            for key, entity in coordinator._sensors.items()
-            if key.startswith("http_") and (state := hass.states.get(entity.entity_id))
-        }
+        assert reported == list(ids.values())
+        for entity_id, (changed, updated, previous_report) in reports_before.items():
+            state = hass.states.get(entity_id)
+            assert (state.last_changed, state.last_updated) == (changed, updated)
+            assert state.last_reported > previous_report
 
-    http_before = await http_snapshot(old_legacy)
-    assert len(http_before) == 16
-    other_ids = await discover(hass, other, 5, missing=("tPhasePw", "commMode"))
-    legacy_registry = registry_snapshot(hass, legacy)
-    assert OPTION_REDUCE_SMARTMETER_ATTRIBUTES not in legacy.options
-    assert float(meter_state(hass, ids)["import_total"][0]) == 10
-    other_before = meter_state(hass, other_ids)
-    assert other_before["import_total"][0] in {STATE_UNAVAILABLE, STATE_UNKNOWN}
-    assert other_before["import_total"][1].get("import_total_w") is None
-    assert other_before["comm_mode"][0] in {STATE_UNAVAILABLE, STATE_UNKNOWN}
-    assert other._data_cache["cts"][0]["funForm"] == 5
-    assert other._data_cache["calc_grid_net_power"] == 20
-    assert not (other_before["ip_address"][1].keys() & ATTRS)
+    await verify_meter(original)
 
-    legacy_ip = ids["ip_address"]
-    for enabled in (True, False):
-        flow = await hass.config_entries.options.async_init(legacy.entry_id)
+    async def save_options(*, interval):
+        flow = await hass.config_entries.options.async_init(entry.entry_id)
+        assert flow["type"] is FlowResultType.FORM
         user_input = flow["data_schema"]({})
-        assert user_input[OPTION_REDUCE_SMARTMETER_ATTRIBUTES] is not enabled
-        user_input[OPTION_REDUCE_SMARTMETER_ATTRIBUTES] = enabled
-        result = await hass.config_entries.options.async_configure(flow["flow_id"], user_input=user_input)
+        assert RETIRED_OPTIONS.keys().isdisjoint(user_input)
+        assert user_input["smartmeter_poll_interval"] == entry.options["smartmeter_poll_interval"]
+        user_input["smartmeter_poll_interval"] = interval
+        result = await hass.config_entries.options.async_configure(flow["flow_id"], user_input)
         assert result["type"] is FlowResultType.CREATE_ENTRY
         await hass.async_block_till_done()
-        current = coordinator_for(hass, legacy)
-        assert current is not old_legacy
-        assert legacy.options[OPTION_REDUCE_SMARTMETER_ATTRIBUTES] is enabled
-        placeholder = hass.states.get(legacy_ip)
-        assert placeholder.state == STATE_UNAVAILABLE
-        assert not (placeholder.attributes.keys() & ATTRS)
-        assert await discover(hass, current, 5) == ids
-        assert await http_snapshot(current) == http_before
-        assert registry_snapshot(hass, legacy) == legacy_registry
-        assert hass.states.get(legacy_ip).attributes.keys() & ATTRS == (set() if enabled else ATTRS)
-        assert coordinator_for(hass, reduced) is other
-        assert meter_state(hass, other_ids) == other_before
-        old_legacy = current
 
-    registry = er.async_get(hass)
-    for disabled_key in ("import_l1", "comm_mode"):
-        registry.async_update_entity(other_ids[disabled_key], disabled_by=er.RegistryEntryDisabler.USER)
-    await hass.async_block_till_done()
-    assert await hass.config_entries.async_reload(reduced.entry_id)
-    other = coordinator_for(hass, reduced)
-    disabled_ids = await discover(hass, other, 5)
-    for disabled_key in ("import_l1", "comm_mode"):
-        assert disabled_key not in disabled_ids
-        assert hass.states.get(other_ids[disabled_key]) is None
-    before = meter_state(hass, disabled_ids)
-    report(other, {"deviceSn": "METER", "aPhasePw": 777, "schePhase": 0, "funForm": 7}, 102)
-    await hass.async_block_till_done()
-    assert meter_state(hass, disabled_ids) == before
-    assert other._data_cache["cts"][0]["aPhasePw"] == 777
-    assert other._data_cache["cts"][0]["schePhase"] == 0
-    assert other._data_cache["cts"][0]["funForm"] == 7
+    # An unchanged form preserves the stored options. An explicit reload must
+    # still ignore the retired keys when rebuilding the platforms.
+    await save_options(interval=15)
+    assert all(entry.options[key] is True for key in legacy_options)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    current = coordinator_for(hass, entry)
+    assert current is not original
+    assert await discover(hass, current, 5) == ids
+    await verify_meter(current)
+
+    # Changing a supported option saves the current schema and triggers HA's
+    # regular options reload.
+    await save_options(interval=23)
+    reloaded = coordinator_for(hass, entry)
+    assert reloaded is not current
+    assert entry.options["smartmeter_poll_interval"] == 23
+    assert RETIRED_OPTIONS.keys().isdisjoint(entry.options)
+    assert await discover(hass, reloaded, 5) == ids
+    assert registry_snapshot(hass, entry) == registry
+    await verify_meter(reloaded)

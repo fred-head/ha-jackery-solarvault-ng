@@ -16,8 +16,6 @@ from .identity import auto_standby_select_unique_id
 _LOGGER = logging.getLogger(__name__)
 
 DOMAIN = "jackery"
-OPTION_REDUCE_MQTT_STATE_WRITES = "reduce_mqtt_state_writes"
-OPTION_REDUCE_SMARTMETER_ATTRIBUTES = "reduce_smartmeter_attributes"
 PLATFORMS = [Platform.SENSOR, Platform.SWITCH, Platform.NUMBER, Platform.BUTTON, Platform.SELECT]
 _MAIN_CONTROL_KEYS = {
     "switch": {"isAutoStandby", "swEps", "offGridDown", "socForceChg", "isFollowMeterPw"},
@@ -441,8 +439,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         alert_capture=alert_capture,
         bmslog_capture=bmslog_capture,
         cloud_firmware_monitor=cloud_firmware_monitor,
-        reduce_smartmeter_attributes=entry.options.get(OPTION_REDUCE_SMARTMETER_ATTRIBUTES) is True,
-        reduce_mqtt_state_writes=entry.options.get(OPTION_REDUCE_MQTT_STATE_WRITES) is True,
     )
     coordinator.config_entry_id = entry.entry_id
     coordinator._child_migration = child_migration

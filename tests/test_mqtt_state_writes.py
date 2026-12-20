@@ -1,4 +1,4 @@
-"""Verify the opt-in write contract with HA platforms and the state machine."""
+"""Verify MQTT reporting and reentrant dispatch with retired options."""
 
 import asyncio
 from itertools import count
@@ -8,15 +8,13 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant.const import EVENT_STATE_CHANGED, EVENT_STATE_REPORTED, STATE_UNAVAILABLE
 from homeassistant.core import callback
-from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.jackery import OPTION_REDUCE_MQTT_STATE_WRITES, OPTION_REDUCE_SMARTMETER_ATTRIBUTES
 from custom_components.jackery.sensor import OFFLINE_TIMEOUT, JackeryDataCoordinator
 
 from .test_multi_instance_identity import coordinator_for, report
+from .test_smartmeter_attributes import RETIRED_OPTIONS, discover
 from .test_smartmeter_attributes import add_host as add_host
-from .test_smartmeter_attributes import discover
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
 PERIODIC_REQUEST = JackeryDataCoordinator._periodic_data_request
@@ -43,13 +41,8 @@ def timestamps(state):
     return state.last_changed, state.last_updated, state.last_reported
 
 
-@pytest.mark.parametrize("reduced_attrs", [False, True])
-@pytest.mark.parametrize("reduced_writes", [False, True])
-async def test_mqtt_reports(hass, add_host, state_events, monkeypatch, reduced_attrs, reduced_writes):
-    entry = await add_host("HOST", {
-        OPTION_REDUCE_SMARTMETER_ATTRIBUTES: reduced_attrs,
-        OPTION_REDUCE_MQTT_STATE_WRITES: reduced_writes,
-    })
+async def test_mqtt_reports(hass, add_host, state_events, monkeypatch):
+    entry = await add_host("HOST", RETIRED_OPTIONS)
     c = coordinator_for(hass, entry)
     ids = await discover(hass, c, 5, missing=("aPhasePw",))
     l1 = ids["import_l1"]
@@ -79,10 +72,10 @@ async def test_mqtt_reports(hass, add_host, state_events, monkeypatch, reduced_a
     assert own[:2] == before[:2]
     assert own[2] > before[2]
     await send({"pvPw": 0}, 106)
-    assert ((EVENT_STATE_REPORTED, l1) in state_events) is not reduced_writes
-    assert sum(kind == EVENT_STATE_REPORTED and eid in ids.values() for kind, eid in state_events) == (0 if reduced_writes else 19)
+    assert (EVENT_STATE_REPORTED, l1) in state_events
+    assert sum(kind == EVENT_STATE_REPORTED and eid in ids.values() for kind, eid in state_events) == 19
     assert timestamps(hass.states.get(l1))[:2] == own[:2]
-    assert (hass.states.get(l1).last_reported == own[2]) is reduced_writes
+    assert hass.states.get(l1).last_reported > own[2]
 
     # Type 102 patches the same row. The next unrelated dispatch still sees an
     # attribute-only change, even though the converted measurement stays zero.
@@ -134,40 +127,8 @@ async def test_mqtt_reports(hass, add_host, state_events, monkeypatch, reduced_a
     assert hass.states.get(l1).attributes["icon"] == "mdi:flash"
 
 
-async def test_mqtt_write_option_reload_and_entry_isolation(hass, add_host, state_events):
-    first = await add_host("FIRST", {OPTION_REDUCE_SMARTMETER_ATTRIBUTES: True})
-    second = await add_host("SECOND", {})
-    original = coordinator_for(hass, first)
-    independent = coordinator_for(hass, second)
-    other_ids = await discover(hass, independent, 5)
-    ids = await discover(hass, original, 5)
-
-    for enabled in (True, False):
-        flow = await hass.config_entries.options.async_init(first.entry_id)
-        user_input = flow["data_schema"]({})
-        assert user_input[OPTION_REDUCE_MQTT_STATE_WRITES] is not enabled
-        user_input[OPTION_REDUCE_MQTT_STATE_WRITES] = enabled
-        result = await hass.config_entries.options.async_configure(flow["flow_id"], user_input=user_input)
-        assert result["type"] is FlowResultType.CREATE_ENTRY
-        await hass.async_block_till_done()
-        current = coordinator_for(hass, first)
-        assert current is not original
-        assert coordinator_for(hass, second) is independent
-        assert current.reduce_mqtt_state_writes is enabled
-        assert current.reduce_smartmeter_attributes
-        assert not independent.reduce_mqtt_state_writes
-        assert await discover(hass, current, 5) == ids
-        state_events.clear()
-        for coordinator in (current, independent):
-            report(coordinator, {"pvPw": 0}, 107)
-        await hass.async_block_till_done()
-        assert ((EVENT_STATE_REPORTED, ids["ip_address"]) in state_events) is not enabled
-        assert (EVENT_STATE_REPORTED, other_ids["ip_address"]) in state_events
-        original = current
-
-
 async def test_periodic_source_expiry_and_independent_http(hass, add_host, monkeypatch):
-    entry = await add_host("HOST", {OPTION_REDUCE_MQTT_STATE_WRITES: True})
+    entry = await add_host("HOST", {})
     c = coordinator_for(hass, entry)
     ids = await discover(hass, c, 5)
     await c._create_http_sensors("METER")
@@ -196,7 +157,7 @@ async def test_periodic_source_expiry_and_independent_http(hass, add_host, monke
 
 
 async def test_optimistic_controls_and_device_reports(hass, add_host, state_events):
-    entry = await add_host("HOST", {OPTION_REDUCE_MQTT_STATE_WRITES: True})
+    entry = await add_host("HOST", {})
     c = coordinator_for(hass, entry)
     await discover(hass, c, 5)
     operations = (
@@ -226,7 +187,7 @@ async def test_optimistic_controls_and_device_reports(hass, add_host, state_even
 
 
 async def test_nested_dispatch_preserves_remaining_callbacks(hass, add_host):
-    entry = await add_host("HOST", {OPTION_REDUCE_MQTT_STATE_WRITES: True})
+    entry = await add_host("HOST", RETIRED_OPTIONS)
     c = coordinator_for(hass, entry)
     ids = await discover(hass, c, 2)
     meter = next(e for e in c._sensors.values() if e.entity_id == ids["import_l1"])

@@ -45,8 +45,6 @@
                     "topic_prefix": "MQTT-Topic-Präfix",
                     "smartmeter_http_poll": "SmartMeter per HTTP abfragen (Spannung, Strom, Blindleistung, …)",
                     "smartmeter_poll_interval": "SmartMeter-Abfrageintervall (Sekunden)",
-                    "reduce_smartmeter_attributes": "MQTT-SmartMeter-Attribute reduzieren",
-                    "reduce_mqtt_state_writes": "Wiederholte MQTT-Zustandsmeldungen reduzieren",
                     "cloud_firmware_enabled": "Firmwareversionen über die Jackery-Cloud abfragen",
                     "cloud_firmware_account": "Jackery-Konto (E-Mail oder Telefonnummer)",
                     "cloud_firmware_password": "Jackery-Kontopasswort",
@@ -57,8 +55,6 @@
                     "bmslog_capture_enabled": "Experimentellen BMS-Log-Mitschnitt aktivieren"
                 },
                 "data_description": {
-                    "reduce_smartmeter_attributes": "Jedes Leistungsattribut bleibt am zugehörigen Leistungssensor. Die Konfigurationscodes des Zählers bleiben am Sensor für den Kommunikationsmodus. Prüfe vor dem Aktivieren Templates und Automatisierungen, die diese Attribute lesen.",
-                    "reduce_mqtt_state_writes": "Überspringt unveränderte Sensormeldungen, die durch MQTT-Nachrichten anderer Geräte ausgelöst werden. Bei übersprungenen Meldungen wird last_reported seltener aktualisiert.",
                     "cloud_firmware_enabled": "Wenn aktiviert, meldet sich die Integration bei Jackery an und fragt das Hauptgerät sowie jeden bekannten Zusatzakku alle 24 Stunden ab. Jackery erlaubt nur eine aktive Anmeldung. Die Anmeldung von Home Assistant meldet dich daher aus der offiziellen Jackery-App ab. Die Abfrage ist unabhängig von lokalem MQTT und standardmäßig deaktiviert.",
                     "cloud_firmware_account": "Nur erforderlich, wenn Cloud-Firmwareabfragen aktiviert sind. Verwende die E-Mail-Adresse oder Telefonnummer deines Jackery-Kontos.",
                     "cloud_firmware_password": "Leer lassen, um das gespeicherte Passwort beizubehalten. Das Passwort wird im Home-Assistant-Konfigurationseintrag gespeichert und nicht in den Integrationsdiagnosen ausgegeben.",

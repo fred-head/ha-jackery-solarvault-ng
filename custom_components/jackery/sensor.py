@@ -70,7 +70,6 @@ from .entities.sensor_definitions import (
     WIFI_SIGNAL_QUALITY_OPTIONS as WIFI_SIGNAL_QUALITY_OPTIONS,
 )
 from .entities.sensor_definitions import WORK_MODE_MAP as WORK_MODE_MAP
-from .entities.telemetry import JackeryMqttTelemetry
 from .entities.transforms import COMM_MODE_CLOUD as COMM_MODE_CLOUD
 from .entities.transforms import COMM_MODE_LABELS as COMM_MODE_LABELS
 from .entities.transforms import COMM_MODE_LOCAL as COMM_MODE_LOCAL
@@ -114,7 +113,6 @@ from .protocol.routing import (
     is_host_message_body,
     parse_envelope,
     parse_topic,
-    telemetry_reporters,
 )
 from .protocol.routing import (
     subdevice_serial as _subdevice_sn,
@@ -297,8 +295,6 @@ class JackeryDataCoordinator:
         alert_capture: AlertCapture | None = None,
         bmslog_capture: BmslogCapture | None = None,
         cloud_firmware_monitor: CloudFirmwareMonitor | None = None,
-        reduce_smartmeter_attributes: bool = False,
-        reduce_mqtt_state_writes: bool = False,
     ) -> None:
         self.hass = hass
         self._topic_prefix = topic_prefix
@@ -306,8 +302,6 @@ class JackeryDataCoordinator:
         self._mqtt_host = mqtt_host
         self._device_sn = device_sn
         self._topic_root = topic_prefix
-        self.reduce_smartmeter_attributes = reduce_smartmeter_attributes
-        self.reduce_mqtt_state_writes = reduce_mqtt_state_writes
 
         self._sensors: dict[str, Any] = {}
         self._child_listener_keys: dict[str, list[str]] | None = None
@@ -667,10 +661,7 @@ class JackeryDataCoordinator:
             # Check for new plugs
             self._check_for_new_plugs(self._data_cache)
 
-            if getattr(self, "reduce_mqtt_state_writes", False) is True:
-                self._distribute_data(self._data_cache, telemetry_reporters(decision, body, sn))
-            else:
-                self._distribute_data(self._data_cache)
+            self._distribute_data(self._data_cache)
 
             route_bucket, unknown_message_type = _protocol_observation_bucket(
                 decision
@@ -1433,12 +1424,12 @@ class JackeryDataCoordinator:
                 if not is_available:
                     _LOGGER.debug("Sub-device %s offline (last seen %.0fs ago)", sn, now - last_seen)
 
-    def _distribute_data(self, data: dict, reporters: set[str] | None = None) -> None:
+    def _distribute_data(self, data: dict) -> None:
         """Distribute MQTT data only to entities supporting that callback."""
         # A nested dispatch may change which row matches first, even if the
         # previously selected row itself is unchanged. Keep only a generation.
         self._dispatch_generation = getattr(self, "_dispatch_generation", 0) + 1
-        generation = dispatch = self._dispatch_generation
+        generation = self._dispatch_generation
         lookup = None
         # HTTP-only sensors share this registry; callbacks may unregister entities.
         for entity in list(self._sensors.values()):
@@ -1460,26 +1451,11 @@ class JackeryDataCoordinator:
                     if lookup is None or generation != self._dispatch_generation:
                         generation = self._dispatch_generation
                         lookup = SensorLookup()
-                    if reporters is not None and dispatch == self._dispatch_generation:
-                        update(data, lookup, foreign_report=sn not in reporters)
-                    else:
-                        update(data, lookup)
+                    update(data, lookup)
                 else:
                     # Other callbacks may mutate the cache or dispatch recursively.
                     lookup = None
-                    if (
-                        reporters is not None
-                        and dispatch == self._dispatch_generation
-                        and getattr(update, "__func__", None) in (
-                            JackerySensor._update_from_coordinator,
-                            JackeryWorkModeSensor._update_from_coordinator,
-                            JackerySubDeviceSensor._update_from_coordinator,
-                        )
-                    ):
-                        reporter = sn if sn is not None else self._device_sn
-                        update(data, foreign_report=reporter not in reporters)
-                    else:
-                        update(data)
+                    update(data)
 
     def _mark_all_offline(self) -> None:
         """Mark MQTT entities offline, preserving independent HTTP and energy counters."""
@@ -1791,7 +1767,7 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-class JackeryWorkModeSensor(JackeryMqttTelemetry):
+class JackeryWorkModeSensor(SensorEntity):
     """Read-only Work Mode telemetry, paired with the writable mode selector."""
 
     _attr_native_value: str | None
@@ -1832,7 +1808,7 @@ class JackeryWorkModeSensor(JackeryMqttTelemetry):
         self._coordinator.unregister_sensor("main_work_mode")
         await super().async_will_remove_from_hass()
 
-    def _update_from_coordinator(self, data: dict, *, foreign_report: bool | None = None) -> None:
+    def _update_from_coordinator(self, data: dict) -> None:
         """Expose recognized work modes as translated labels and retain the raw code."""
         value = data.get("workMode")
         if value is None:
@@ -1847,7 +1823,7 @@ class JackeryWorkModeSensor(JackeryMqttTelemetry):
         except (TypeError, ValueError, OverflowError):
             self._attr_native_value = "unknown"
         self._attr_available = True
-        self._write_mqtt_state(foreign_report)
+        self.async_write_ha_state()
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -1861,7 +1837,7 @@ class JackeryWorkModeSensor(JackeryMqttTelemetry):
         return attributes
 
 
-class JackerySensor(JackeryMqttTelemetry):
+class JackerySensor(SensorEntity):
     """Jackery Sensor."""
     # These entities expose numeric measurements and textual/enum states.
     _attr_native_value: float | str | None
@@ -1913,7 +1889,7 @@ class JackerySensor(JackeryMqttTelemetry):
         self._coordinator.unregister_sensor(self._sensor_id)
         await super().async_will_remove_from_hass()
 
-    def _update_from_coordinator(self, data: dict, *, foreign_report: bool | None = None) -> None:
+    def _update_from_coordinator(self, data: dict) -> None:
         """Receive data from coordinator."""
         if self._sensor_id == "wifi_signal_quality":
             if _wifi_is_disconnected(data):
@@ -1928,13 +1904,13 @@ class JackerySensor(JackeryMqttTelemetry):
                     else None
                 )
             self._attr_available = True
-            self._write_mqtt_state(foreign_report)
+            self.async_write_ha_state()
             return
 
         if self._sensor_id == "wifi_signal" and _wifi_is_disconnected(data):
             self._attr_native_value = None
             self._attr_available = True
-            self._write_mqtt_state(foreign_report)
+            self.async_write_ha_state()
             return
 
         if self._sensor_id == "wlan_ip":
@@ -1942,7 +1918,7 @@ class JackerySensor(JackeryMqttTelemetry):
             if wifi_state is False:
                 self._attr_native_value = _network_state_label(self, "not_connected")
                 self._attr_available = True
-                self._write_mqtt_state(foreign_report)
+                self.async_write_ha_state()
                 return
             if "wip" not in data or data.get("wip") is None:
                 if wifi_state is True:
@@ -1950,7 +1926,7 @@ class JackerySensor(JackeryMqttTelemetry):
                         self, "connected_no_ip"
                     )
                     self._attr_available = True
-                    self._write_mqtt_state(foreign_report)
+                    self.async_write_ha_state()
                     return
                 if "wip" not in data:
                     return
@@ -1960,7 +1936,7 @@ class JackerySensor(JackeryMqttTelemetry):
             if ethernet_state is False:
                 self._attr_native_value = _network_state_label(self, "not_connected")
                 self._attr_available = True
-                self._write_mqtt_state(foreign_report)
+                self.async_write_ha_state()
                 return
             if "eip" not in data:
                 if "ethPort" in data:
@@ -1969,7 +1945,7 @@ class JackerySensor(JackeryMqttTelemetry):
                     # prove that the device has no assigned address.
                     self._attr_native_value = None
                     self._attr_available = True
-                    self._write_mqtt_state(foreign_report)
+                    self.async_write_ha_state()
                 return
 
         # Special handling for EPS Output Power (Bidirectional)
@@ -1978,7 +1954,7 @@ class JackerySensor(JackeryMqttTelemetry):
             in_p = _power_sample(data.get("swEpsInPw", 0))
             self._attr_available = out_p is not None and in_p is not None
             self._attr_native_value = out_p - in_p if out_p is not None and in_p is not None else None
-            self._write_mqtt_state(foreign_report)
+            self.async_write_ha_state()
             return
 
         json_key = self._config.get("json_key")
@@ -1991,7 +1967,7 @@ class JackerySensor(JackeryMqttTelemetry):
             # Keep the last value for recovery, but do not present it as current.
             if self.available:
                 self._attr_available = False
-                self._write_mqtt_state(foreign_report)
+                self.async_write_ha_state()
             return
 
         # Process specific conversions
@@ -2092,7 +2068,7 @@ class JackerySensor(JackeryMqttTelemetry):
                     self._attr_native_value = value
 
         self._attr_available = True
-        self._write_mqtt_state(foreign_report)
+        self.async_write_ha_state()
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -2116,7 +2092,7 @@ class JackerySensor(JackeryMqttTelemetry):
         return attrs
 
 
-class JackerySubDeviceSensor(JackeryMqttTelemetry):
+class JackerySubDeviceSensor(SensorEntity):
     """Jackery Smart Plug / CT Sub-device Sensor."""
 
     _attr_native_value: float | str | None
@@ -2199,9 +2175,7 @@ class JackerySubDeviceSensor(JackeryMqttTelemetry):
         self._coordinator.unregister_sensor(self._attr_unique_id)
         await super().async_will_remove_from_hass()
 
-    def _update_from_coordinator(
-        self, data: dict, lookup: SensorLookup | None = None, *, foreign_report: bool | None = None
-    ) -> None:
+    def _update_from_coordinator(self, data: dict, lookup: SensorLookup | None = None) -> None:
         """Receive data from coordinator."""
         if self._use_expansion:
             exp_data = (data.get("expansion_batteries") or {}).get(self._plug_sn)
@@ -2214,7 +2188,7 @@ class JackerySubDeviceSensor(JackeryMqttTelemetry):
                 scale = self._sensor_config.get("scale", 1)
                 self._attr_native_value = float(val) * scale
                 self._attr_available = True
-                self._write_mqtt_state(foreign_report)
+                self.async_write_ha_state()
             except (TypeError, ValueError):
                 pass
             return
@@ -2267,7 +2241,7 @@ class JackerySubDeviceSensor(JackeryMqttTelemetry):
                 except (TypeError, ValueError):
                     self._attr_native_value = val
             self._attr_available = True
-            self._write_mqtt_state(foreign_report)
+            self.async_write_ha_state()
             return
 
         val = my_plug.get(target_key)
@@ -2363,7 +2337,7 @@ class JackerySubDeviceSensor(JackeryMqttTelemetry):
                 else:
                     self._attr_native_value = raw
                 self._attr_available = True
-                self._write_mqtt_state(foreign_report)
+                self.async_write_ha_state()
             except (TypeError, ValueError):
                 pass
 
@@ -2383,26 +2357,19 @@ class JackerySubDeviceSensor(JackeryMqttTelemetry):
             sub_type: Any = raw.get("subType")
             attrs["sub_type_label"] = CT_SUBTYPE_MAP.get(sub_type)
         if self._data_key == "cts" and self._dev_type == 3:
-            if getattr(self._coordinator, "reduce_smartmeter_attributes", False) is not True:
-                attrs.update({
-                    "import_l1_w": raw.get("aPhasePw"),
-                    "import_l2_w": raw.get("bPhasePw"),
-                    "import_l3_w": raw.get("cPhasePw"),
-                    "import_total_w": raw.get("tPhasePw"),
-                    "export_l1_w": raw.get("anPhasePw"),
-                    "export_l2_w": raw.get("bnPhasePw"),
-                    "export_l3_w": raw.get("cnPhasePw"),
-                    "export_total_w": raw.get("tnPhasePw"),
-                    "sche_phase": raw.get("schePhase"),
-                    "fun_form": raw.get("funForm"),
-                })
-            elif self._attr_device_class == SensorDeviceClass.POWER:
-                # The MQTT power definitions point directly to the original raw fields.
-                attrs[f"{self._sensor_key}_w"] = raw.get(self._sensor_config["key"])
-            elif self._sensor_key == "comm_mode":
-                # Keep the meter's configuration codes together on its diagnostic entity.
-                attrs["sche_phase"] = raw.get("schePhase")
-                attrs["fun_form"] = raw.get("funForm")
+            # SmartMeter 3P (HTO907A)
+            attrs.update({
+                "import_l1_w": raw.get("aPhasePw"),
+                "import_l2_w": raw.get("bPhasePw"),
+                "import_l3_w": raw.get("cPhasePw"),
+                "import_total_w": raw.get("tPhasePw"),
+                "export_l1_w": raw.get("anPhasePw"),
+                "export_l2_w": raw.get("bnPhasePw"),
+                "export_l3_w": raw.get("cnPhasePw"),
+                "export_total_w": raw.get("tnPhasePw"),
+                "sche_phase": raw.get("schePhase"),
+                "fun_form": raw.get("funForm"),
+            })
         elif self._data_key == "cts":
             attrs.update({
                 "tPhasePw": raw.get("tPhasePw"),

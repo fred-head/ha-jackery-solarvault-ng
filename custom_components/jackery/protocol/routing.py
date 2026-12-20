@@ -187,36 +187,3 @@ def parse_envelope(payload: str | bytes) -> ParsedEnvelope | None:
         body=_sanitize_child_arrays(body),
         decision=route_message_type(message_type),
     )
-
-
-def telemetry_reporters(
-    decision: RoutingDecision, body: Mapping[str, Any], host_serial: str
-) -> set[str] | None:
-    """Identify devices actually reporting telemetry on unambiguous routes."""
-    arrays = [body[key] for key in _CHILD_ARRAY_KEYS if body.get(key)]
-    serial = subdevice_serial(body)
-    if decision.route in (MessageRoute.TYPE_101, MessageRoute.TYPE_102):
-        if arrays:
-            reporters = set()
-            for items in arrays:
-                for item in items:
-                    child = subdevice_serial(item)
-                    if child is None or any(item.get(key) not in (None, "", child) for key in ("sn", "deviceSn")):
-                        return None
-                    reporters.add(child)
-            return reporters
-        if decision.route == MessageRoute.TYPE_102 and serial not in (None, host_serial, "system"):
-            if body.get("sn") in (None, "", serial) and body.get("deviceSn") in (None, "", serial):
-                return {serial}
-        return None
-
-    if arrays:
-        return None
-    if decision.route == MessageRoute.TYPE_23 and not is_host_message_body(body, host_serial):
-        if serial is not None and body.get("sn") in (None, "", serial):
-            return {serial}
-        return None
-    if decision.message_type in (2, 23, 25, 106, 107) and serial in (None, host_serial, "system"):
-        if is_host_message_body(body, host_serial):
-            return {host_serial}
-    return None
