@@ -1,5 +1,14 @@
 # Community / Official feature matrix
 
+## Community PR #38 (BP2500 live readings)
+
+NG ports the Type-100 `devType=1` poll and the three per-pack measurements
+from Type-101 `batteryPacks`. It also ports the idle power fix from v2.7.1.
+Live data and the existing Type-23 counters share a host-scoped device. Live
+readings expire while the energy counters retain their availability. The migration recognizes the three Community
+sensor IDs. Upstream reported a hardware test on a SolarVault 3 Pro Max with
+two BP2500 packs. NG validation uses automated tests. [csoscd PR #38](https://github.com/csoscd/ha-solarvault/pull/38)
+
 ## Community PR #35 (HTO906A HTTP)
 
 The optional HTO906A polling from [csoscd PR #35](https://github.com/csoscd/ha-solarvault/pull/35)

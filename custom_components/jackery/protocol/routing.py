@@ -24,6 +24,7 @@ _CHILD_ARRAY_KEYS: tuple[str, ...] = (
     "cts",
     "ct",
     "collectors",
+    "batteryPacks",
 )
 
 

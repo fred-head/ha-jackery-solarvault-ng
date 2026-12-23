@@ -9,6 +9,9 @@ Changes in **Unreleased** are planned for a future release.
 
 ### Added
 
+- Show live state of charge, charging power and discharging power for each
+  BP2500 expansion battery that responds to the local MQTT battery poll.
+  Thanks to csoscd for the original implementation. [Upstream PR #38](https://github.com/csoscd/ha-solarvault/pull/38)
 - Add optional local HTTP polling for the HTO906A SmartMeter 1P with nine
   single-phase measurement and energy sensors. The option is disabled by default
   and shares the existing SmartMeter poll interval.

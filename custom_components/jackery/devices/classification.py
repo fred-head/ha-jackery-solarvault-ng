@@ -33,6 +33,7 @@ class ClassificationContext(StrEnum):
     COLLECTOR_ARRAY = "collector_array"
     POINT_UPDATE = "point_update"
     TYPE23_CHILD = "type23_child"
+    BATTERY_PACK_ARRAY = "battery_pack_array"
 
 
 class DeviceFamily(StrEnum):
@@ -86,6 +87,11 @@ def classify_device(
 
     if context is ClassificationContext.TYPE23_CHILD:
         if dev_type == 1:
+            return DeviceClassification(DeviceFamily.EXPANSION_BATTERY, dev_type)
+        return DeviceClassification(DeviceFamily.UNKNOWN, dev_type)
+
+    if context is ClassificationContext.BATTERY_PACK_ARRAY:
+        if type(dev_type) is int and dev_type == 1:
             return DeviceClassification(DeviceFamily.EXPANSION_BATTERY, dev_type)
         return DeviceClassification(DeviceFamily.UNKNOWN, dev_type)
 

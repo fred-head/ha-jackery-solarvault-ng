@@ -1051,7 +1051,7 @@ SUBDEVICE_SENSORS: dict[str, dict[str, ChildSensorConfig]] = {
         },
     },
     # Expansion battery (e.g. BP2500, devType=1, subType=0)
-    # Only cumulative energy is exposed via MQTT (type-23 messages). No real-time power.
+    # Cumulative energy from Type-23 messages.
     "expansion_battery": {
         "charge_energy": {
             "key": "inEgy",
@@ -1071,6 +1071,30 @@ SUBDEVICE_SENSORS: dict[str, dict[str, ChildSensorConfig]] = {
             "icon": "mdi:battery-arrow-down",
             "scale": 0.01,
         },
+    },
+}
+
+BATTERY_PACK_SENSORS: dict[str, ChildSensorConfig] = {
+    "soc": {
+        "key": "batSoc",
+        "unit": PERCENTAGE,
+        "device_class": SensorDeviceClass.BATTERY,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "icon": "mdi:battery",
+    },
+    "charge_power": {
+        "key": "inPw",
+        "unit": UnitOfPower.WATT,
+        "device_class": SensorDeviceClass.POWER,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "icon": "mdi:battery-arrow-up",
+    },
+    "discharge_power": {
+        "key": "outPw",
+        "unit": UnitOfPower.WATT,
+        "device_class": SensorDeviceClass.POWER,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "icon": "mdi:battery-arrow-down",
     },
 }
 

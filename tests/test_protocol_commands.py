@@ -95,7 +95,7 @@ def test_host_requests_preserve_token_and_null_body(builder, message_type, token
     }
 
 
-@pytest.mark.parametrize("device_type", [2, 3, 6])
+@pytest.mark.parametrize("device_type", [2, 3, 6, 1])
 @pytest.mark.parametrize("token", ["secret", "", None])
 def test_subdevice_request_exact_payload(device_type: int, token: str | None) -> None:
     assert build_subdevice_request(

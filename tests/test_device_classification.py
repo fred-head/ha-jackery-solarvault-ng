@@ -22,6 +22,11 @@ from custom_components.jackery.devices.classification import (
         ),
         (
             {"devType": 1, "subType": 0},
+            ClassificationContext.BATTERY_PACK_ARRAY,
+            DeviceClassification(DeviceFamily.EXPANSION_BATTERY, 1),
+        ),
+        (
+            {"devType": 1, "subType": 0},
             ClassificationContext.DISCOVERY,
             DeviceClassification(DeviceFamily.UNKNOWN, 1),
         ),
@@ -83,6 +88,8 @@ def test_established_device_matrix(payload, context, expected):
     [
         (ClassificationContext.PLUG_ARRAY, {}, DeviceFamily.PLUG, 6),
         (ClassificationContext.CT_ARRAY, {}, DeviceFamily.CT, 2),
+        (ClassificationContext.BATTERY_PACK_ARRAY, {}, DeviceFamily.UNKNOWN, None),
+        (ClassificationContext.BATTERY_PACK_ARRAY, {"devType": 6}, DeviceFamily.UNKNOWN, 6),
         (
             ClassificationContext.COLLECTOR_ARRAY,
             {"subType": 2},
