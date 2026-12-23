@@ -11,7 +11,7 @@ dashboards, and troubleshooting.
 | Protocol and calculations | [MQTT protocol inventory](mqtt-protocol-inventory.md), [routing and command contract](protocol-routing-commands.md), [energy-source policy](energy-source-policy.md) |
 | Device support | [Public device and entity matrix](../devices-and-entities.md) |
 | Diagnostics | [Diagnostics architecture](diagnostics-architecture.md), [Protocol Discovery](protocol-discovery.md) |
-| Performance investigation | [v3.1.1–v3.1.3 audit, 2026-12-08](performance-audit-2026-12-08/report.md) |
+| Performance investigation | [v3.1.1–v3.1.3 audit, 2026-12-08](performance-audit-2026-12-08/report.md), [captured GC pause, 2026-12-22](performance-audit-2026-12-08/incident-2026-12-22.md) |
 | Performance optimization | [Phase overview and measurements](performance-optimization/README.md) |
 | Upstream comparison | [Feature matrix](upstream-feature-matrix.md) |
 
