@@ -657,6 +657,43 @@ Do not assume successful MQTT publish means successful device execution.
 
 Where confirmation semantics are unknown, document that limitation.
 
+## Persistent Device Settings and Flash Wear
+
+Persistent device settings remain valid Home Assistant features. `defaultPw`,
+charging schedules, Storm Warning settings, and other supported settings may
+be read and written as intended by the device protocol. Do not avoid these
+features or remove working controls solely because a setting may be persistent.
+
+For settings known to be persistent, avoid unnecessary writes where it is
+sensible and reliable to do so. Before sending a setting, compare it with a
+reliable current value or known configuration when available; skip a write
+when the requested value is already in effect. Do not make status polling,
+reconnect handling, entity refreshes, or cache updates resend persistent
+configuration as a side effect.
+
+Do not use a persistent setting as a rapidly adjusted control-loop target
+without an explicit technical assessment. In particular, do not use
+`defaultPw` for continuous short-interval power regulation or zero-export
+control without evaluating the device write behavior and an appropriate
+control design. This is not a blanket restriction on `defaultPw` or other
+settings: implement legitimate user-requested controls using the technically
+appropriate protocol behavior.
+
+An optimistic Home Assistant cache value is not proof that the device accepted
+or persisted a command. Any duplicate-write avoidance based on cached or
+reported state must account for failed commands, missing confirmations, and
+changes made outside Home Assistant. Do not introduce blanket write bans,
+global rate limits, or restrictions on unrelated MQTT commands. Do not assume
+that an uninvestigated setting has the same persistence behavior as a known
+one.
+
+When implementing charging schedules, Storm Warning, or another setting shown
+to persist, explicitly review when writes occur and add suitable tests for
+write behavior, including unchanged values and relevant confirmation or error
+cases. Keep static firmware findings distinct from observations on real
+devices. Do not present flash lifetime or erase-cycle counts as known device
+specifications when they have not been established.
+
 ---
 
 # Home Assistant Entity Stability

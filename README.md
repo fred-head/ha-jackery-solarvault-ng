@@ -34,6 +34,26 @@ Jackery SmartMeter 3P, Shelly Pro 3EM data routed through Jackery, and selected
 expansion batteries and Smart Plugs. Available entities and controls vary by
 model and firmware.
 
+### Flash wear and frequent configuration changes
+
+Some SolarVault settings are stored persistently in flash memory. A static
+analysis of firmware version 1.6.0 found that changing `defaultPw`, custom
+charging schedules, or Storm Warning time windows can trigger writes to
+external SPI flash. Frequent writes may contribute to flash wear. In
+particular, avoid automations that repeatedly change `defaultPw` at short
+intervals to regulate power continuously or maintain zero export. Prefer
+event-driven automations and limit how often they send changed settings.
+
+Occasional configuration changes remain a normal use of the device. According
+to the analysis, reading charging schedules over MQTT does not trigger the
+corresponding write. Schedule and Storm Warning controls may not be available
+in SolarVault NG; this note also applies if they are added in the future.
+These findings come from static firmware analysis, not measurements of actual
+flash wear. The flash chip and its guaranteed erase-cycle life are unknown, and
+the persistence behavior of other settings has not been fully investigated.
+See Christian's [flash-wear analysis](https://github.com/csoscd/ha-solarvault#do-not-write-too-often-flash-wear)
+and the [local protocol notes](https://github.com/csoscd/ha-solarvault/blob/main/docs/LOCAL_PROTOCOL.md).
+
 ### Optional Jackery cloud firmware checks
 
 Firmware checks are disabled by default. Enable them in the integration's
