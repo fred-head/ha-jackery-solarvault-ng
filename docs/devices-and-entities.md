@@ -53,6 +53,8 @@ Child-device entities are created when the SolarVault reports the device. Availa
 | Total battery charging power | Sensor | Calculated | — | — | Estimated charging power across the main unit and expansion batteries. |
 | Total battery discharging power (calculated) | Sensor | Calculated | — | — | Estimated discharging power across the main unit and expansion batteries. |
 | Battery temperature | Sensor | <code>cellTemp</code> | — | — | Battery cell temperature, converted to degrees Celsius. |
+| Max / Min cell temperature | Sensor | <code>maxCellTemp</code> / <code>minCellTemp</code> | — | — | Highest and lowest cell temperatures across the battery stack. Raw values are in tenths of a degree Celsius. |
+| Max / Min cell voltage | Sensor | <code>maxCellVolt</code> / <code>minCellVolt</code> | — | — | Highest and lowest cell voltages across the battery stack. Raw values are in units of 0.0001 V. |
 | Number of battery modules | Sensor | <code>batNum</code> | — | — | Number of battery units reported by the SolarVault. |
 | Battery charging energy | Sensor | <code>batChgEgy</code> | — | — | Cumulative charging energy reported by the main unit. |
 | Battery discharging energy | Sensor | <code>batDisChgEgy</code> | — | — | Cumulative discharging energy reported by the main unit. |
@@ -149,6 +151,7 @@ These readings show cumulative energy assigned to each path by the SolarVault.
 | Wi-Fi signal quality | Sensor | <code>wsig</code> | — | Very good; Good; Medium; Weak; Very weak; Not connected | User-friendly signal band: Very good ≥ −50 dBm; Good ≥ −60 and < −50; Medium ≥ −70 and < −60; Weak ≥ −80 and < −70; Very weak < −80. Zero is a no-signal sentinel, never a dBm reading. “Not connected” requires an empty SSID plus explicit no-IP or zero-signal evidence; Ethernet state alone is not used. |
 | Wi-Fi name | Sensor | <code>wname</code> | — | — | Name of the Wi-Fi network. An empty name is displayed as “Not connected” only when explicit no-IP or zero-signal evidence also exists; missing fields remain unknown. |
 | Ethernet IP address | Sensor | <code>eip</code> | — | — | Shows the reported IP. `ethPort=0` shows “Not connected”; `ethPort=1` with an explicit empty or `0.0.0.0` IP shows “Connected, no IP address”. If the IP field has not been reported, it remains unknown. |
+| Ethernet MAC | Sensor | <code>emac</code> | — | — | Hardware address reported for the SolarVault's Ethernet interface. |
 | Wi-Fi IP address | Sensor | <code>wip</code> | — | — | IP address of the Wi-Fi interface. An explicit disconnected state shows “Not connected”; an active interface with no reported IP shows “Connected, no IP address”. Missing protocol evidence remains unknown. Ethernet and Wi-Fi may be active at the same time. |
 | Device capabilities | Sensor | <code>ability</code> | — | — | Capabilities reported by the device as a bitmask. |
 | Function flags | Sensor | <code>funcEnable</code> | — | — | Function bitmask; decoded flags are also available as state attributes. |
@@ -160,6 +163,7 @@ These readings show cumulative energy assigned to each path by the SolarVault.
 | Inverter standby limit | Sensor | <code>maxInvStdPw</code> | — | — | Device-reported standby power limit for the inverter. |
 | Grid-side standby limit | Sensor | <code>maxGridStdPw</code> | — | — | Device-reported standby power limit on the grid side. |
 | Energy plan output power | Sensor | <code>energyPlanPw</code> | — | — | Power value reported for the energy plan. |
+| Scheduled charge power | Sensor | <code>chargePlanPw</code> | — | — | Charging setpoint reported for the schedule in effect. The field can show a setpoint outside Custom mode, when the device does not execute the schedule. |
 | Standby power threshold | Sensor | <code>standbyPw</code> | — | — | Power threshold used for standby operation. |
 | System output power limit | Sensor | <code>maxSysOutPw</code> | — | — | Device-reported power limit at the system output. |
 | System input power limit | Sensor | <code>maxSysInPw</code> | — | — | Device-reported power limit at the system input. |
@@ -186,6 +190,62 @@ has a separate control entity.
 | Forced charging | Switch | <code>socForceChg</code> | Codes 0, 1 | Off; On | Enables or disables forced charging. |
 | Follow meter | Switch | <code>isFollowMeterPw</code> | Codes 0, 1 | Off; On | Makes output power follow the meter. This control is available in Custom mode. |
 | Restart | Button | <code>reboot=1</code> | Action code 1 | — | Sends a restart request to the main SolarVault. |
+
+### Custom-mode schedules
+
+The **Schedule** calendar shows the recurring plans stored on the SolarVault.
+Create a daily or weekly timed event with its power as the title, for example
+`-400 W` to charge from the grid or `150 W` to discharge into the home.
+Each event represents a recurring series. Edit or delete the series to change
+the plan. App changes appear after the next device list refresh.
+
+- Each plan has a power number and an on/off switch. The controls are available
+  in **Custom** mode, which is also what **Schedules active** reports.
+- The calendar and actions also work outside **Custom** mode. In that case the
+  SolarVault stores the plans for later use.
+- Use local times and include the day on which an overnight plan starts. The
+  device compares times across the whole week, so two plans may not overlap even
+  if they use different weekdays. The integration allows up to 20 schedules
+  with nonzero power from −2500 to 2500 W.
+
+To create a plan from an automation, give it an ID and reuse that ID for later
+edits. Only the supplied fields change when editing an existing plan. A new
+plan requires `power`, `start` and `end`; it runs every day if `days` is omitted.
+
+```yaml
+action: jackery.set_schedule
+data:
+  id: offpeak
+  power: -400
+  start: "02:00:00"
+  end: "04:00:00"
+  days: [mon, tue, wed, thu, fri]
+```
+
+Use `jackery.delete_schedule` with the plan ID to remove it. Select the device
+with `config_entry_id` when multiple SolarVault entries are loaded.
+
+### Storm Warning
+
+The **Storm Warning** calendar shows timed, one-off charging windows. Create,
+edit or delete an event to change the corresponding window. The device stores
+the start and end, and Home Assistant displays the window as **Storm Warning**.
+Creating or editing a window enables the **Storm Warning** switch when needed.
+Turning the switch off stops the windows from charging while keeping their
+times. **Storm Warning running** is on when the device reports a running window
+and the switch is on.
+
+Automations can create or update a window with `jackery.set_storm_warning` and
+delete it with `jackery.delete_storm_warning`. Set `start` and `end` as datetimes
+and supply an optional `id` to update the same window later. Deleting takes the
+ID. The integration allows up to 10 windows. Choose `config_entry_id` when
+multiple SolarVault entries are loaded.
+
+The calendars appear after the device replies to their respective MQTT list
+queries. Upstream tested firmware 1.6.0. Confirmation and availability are
+covered by automated tests in NG. When upgrading from csoscd, an existing
+read-only **Storm Warning** sensor continues to report its original states
+alongside the new switch.
 
 ## SmartMeter 3P and Shelly Pro 3EM
 

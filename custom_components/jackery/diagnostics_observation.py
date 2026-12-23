@@ -51,6 +51,8 @@ class ProtocolRouteBucket(StrEnum):
     TYPE_23 = "type_23"
     TYPE_101 = "type_101"
     TYPE_102 = "type_102"
+    TYPE_104 = "type_104"
+    TYPE_43 = "type_43"
     TYPE_106 = "type_106"
     TYPE_107 = "type_107"
     TYPE_123 = "type_123"

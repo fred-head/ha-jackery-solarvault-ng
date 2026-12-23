@@ -9,6 +9,13 @@ Changes in **Unreleased** are planned for a future release.
 
 ### Added
 
+- Add local Custom-mode charge and discharge schedules and one-off Storm Warning
+  charging windows, with calendars, controls and Home Assistant actions. The
+  integration reads the device's settings back after writes and skips confirmed
+  unchanged settings. [Upstream PR #39](https://github.com/csoscd/ha-solarvault/pull/39)
+- Expose the highest and lowest battery cell temperatures and voltages, the
+  scheduled charging power and the Ethernet MAC address reported by the SolarVault.
+
 - Show live state of charge, charging power and discharging power for each
   BP2500 expansion battery that responds to the local MQTT battery poll.
   Thanks to csoscd for the original implementation. [Upstream PR #38](https://github.com/csoscd/ha-solarvault/pull/38)

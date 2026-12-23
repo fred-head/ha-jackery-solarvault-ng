@@ -46,6 +46,7 @@ from .diagnostics_observation import (
 )
 from .discovery import ChildDiscoveryState, child_entity_spec
 from .entities.cloud_firmware import JackeryCloudFirmwareSensor
+from .entities.plans import JackeryLegacyStormSensor
 from .entities.sensor_definitions import (
     BATTERY_PACK_SENSORS,
     FUNC_ENABLE_BITS,
@@ -84,11 +85,13 @@ from .identity import (
     sm1p_http_unique_id,
     work_mode_sensor_unique_id,
 )
+from .plans import JackeryPlans
 from .protocol.battery_packs import parse_battery_pack
 from .protocol.commands import (
     action_topic,
     build_full_state_request,
     build_main_control,
+    build_plan_request,
     build_settings_request,
     build_status_request,
     build_subdevice_request,
@@ -312,6 +315,9 @@ class JackeryDataCoordinator:
         self._data_task: asyncio.Task[None] | None = None
         self._subscribed = False
         self._mqtt_transport = JackeryMqttTransport(hass)
+        self.plans = JackeryPlans(
+            self._async_publish_plan, self.async_control_main_device, self._async_request_full_state,
+        )
         self._lifecycle_lock = asyncio.Lock()
         self._lifecycle_active = False
         self._stop_requested = False
@@ -432,6 +438,7 @@ class JackeryDataCoordinator:
             if self._subscribed:
                 return
             self._stop_requested = False
+            self.plans.start()
             self._protocol_discovery_active = self._protocol_discovery_capture is not None
             try:
                 @callback
@@ -488,6 +495,7 @@ class JackeryDataCoordinator:
         """Release only this coordinator's resources, once, even after a partial start."""
         self._stop_requested = True
         self._lifecycle_active = False
+        self.plans.stop()
         async with self._lifecycle_lock:
             await self._async_release_resources()
         _LOGGER.debug("Coordinator stopped for entry %s", self.config_entry_id)
@@ -610,11 +618,7 @@ class JackeryDataCoordinator:
             if not self._device_sn:
                 self._device_sn = sn
                 _LOGGER.info(f"Discovered device SN: {self._device_sn}")
-            # The topic identifies the host; payload SNs may identify its children.
-            # Invalid or foreign traffic must not postpone offline/reauth checks.
-            self._delete_no_mqtt_response_issue()
             received_at = time.time()
-            self._runtime_state.record_host_activity(received_at)
 
             # Discovery observes only host-owned, parsed and structurally accepted
             # envelopes.  It cannot affect routing or any operational state.
@@ -653,11 +657,29 @@ class JackeryDataCoordinator:
             # include that same serial, but it must not enter child-owned state.
             body = exclude_serial_from_child_arrays(parsed.body, self._device_sn)
             decision = parsed.decision
+            if decision.route in (MessageRoute.TYPE_104, MessageRoute.TYPE_43):
+                # Plan traffic has its own freshness and must never merge into
+                # live telemetry or refresh a device's measurement availability.
+                if topic_info.channel == "event" and is_host_message_body(body, self._device_sn):
+                    if decision.route is MessageRoute.TYPE_104:
+                        self.plans.receive_schedules(body)
+                        bucket = ProtocolRouteBucket.TYPE_104
+                    else:
+                        self.plans.receive_storm(body)
+                        bucket = ProtocolRouteBucket.TYPE_43
+                    self._diagnostics_observation.record_protocol_route(bucket)
+                return
+
+            # The topic identifies the host; payload SNs may identify its children.
+            self._delete_no_mqtt_response_issue()
+            self._runtime_state.record_host_activity(received_at)
             if decision.captures_host_metadata and is_host_message_body(
                 body,
                 self._device_sn,
             ):
                 self._capture_device_meta(parsed.raw_data, body)
+                if decision.message_type in (2, 25, 106, 107):
+                    self.plans.observe_host(body)
 
             self._apply_message_route(decision, body)
             if decision.refreshes_generic_children:
@@ -1404,6 +1426,24 @@ class JackeryDataCoordinator:
 
         await self._mqtt_transport.async_publish(topic, payload)
 
+    async def _async_publish_plan(self, msg_type: int, body: dict[str, Any]) -> None:
+        """Publish a local plan request using the shared MQTT transport."""
+        if not self._device_sn or self._stop_requested:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="plan_device_unavailable")
+        payload = build_plan_request(
+            msg_type, message_id=random.randint(1000, 9999),
+            timestamp=int(time.time()), token=self._token, body=body,
+        )
+        await self._mqtt_transport.async_publish(action_topic(self._topic_root, self._device_sn), payload)
+
+    async def _async_request_full_state(self) -> None:
+        if not self._device_sn or self._stop_requested:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="plan_device_unavailable")
+        payload = build_full_state_request(
+            message_id=random.randint(1000, 9999), timestamp=int(time.time()), token=self._token,
+        )
+        await self._mqtt_transport.async_publish(action_topic(self._topic_root, self._device_sn), payload)
+
     def _calculate_energy_flow(self, data: dict) -> dict:
         """Normalize/cache runtime inputs, then delegate pure energy calculation."""
         try:
@@ -1534,6 +1574,7 @@ class JackeryDataCoordinator:
         while True:
             try:
                 self._update_subdevice_availability()
+                self.plans.refresh_entities()
                 if self._runtime_state.host_is_stale(time.time(), OFFLINE_TIMEOUT):
                     self._mark_all_offline()
                 elif self._data_cache:
@@ -1601,13 +1642,15 @@ class JackeryDataCoordinator:
         if self._poll_105_counter >= 3:
             self._poll_105_counter = 0
             try:
-                payload_105 = build_full_state_request(
-                    message_id=random.randint(1000, 9999), timestamp=ts, token=self._token
-                )
-                await self._mqtt_transport.async_publish(topic, payload_105)
+                await self._async_request_full_state()
                 _LOGGER.debug("Sent type-105 poll (full system state)")
             except Exception as e:
                 _LOGGER.warning("Error polling full system state (type-105): %s", e)
+            for query in (self.plans.async_query_schedules, self.plans.async_query_storm):
+                try:
+                    await query()
+                except Exception:
+                    _LOGGER.debug("Could not request the device's plan list")
 
         # 3. Poll sub-devices (type-100): CTs (2), SmartMeters (3), Plugs (6), batteries (1).
         for dev_type in (2, 3, 6, 1):
@@ -1885,6 +1928,13 @@ async def async_setup_entry(
     if registered_entity_id is None or owned_existing_row is not None:
         entities.append(JackeryWorkModeSensor(coordinator, config_entry.entry_id))
 
+    legacy_storm = find_owned_main_entity(
+        hass, domain="sensor", host=host, platform=DOMAIN,
+        config_entry_id=config_entry.entry_id, unique_id=f"jackery_{host}_storm_warning_active",
+    )
+    if legacy_storm is not None:
+        entities.append(JackeryLegacyStormSensor(coordinator, config_entry.entry_id))
+
     if coordinator._cloud_firmware_monitor is not None and coordinator._device_sn:
         entities.append(
             JackeryCloudFirmwareSensor(
@@ -1990,6 +2040,8 @@ class JackerySensor(SensorEntity):
         self._attr_icon = self._config["icon"]
         self._attr_device_class = self._config["device_class"]
         self._attr_state_class = self._config["state_class"]
+        if "precision" in self._config:
+            self._attr_suggested_display_precision = self._config["precision"]
         self._attr_entity_registry_enabled_default = self._config.get(
             "entity_registry_enabled_default", True
         )
@@ -2103,7 +2155,12 @@ class JackerySensor(SensorEntity):
             return
 
         # Process specific conversions
-        if self._sensor_id == "battery_temperature":
+        if self._config.get("require_numeric", False):
+            number = _power_sample(value) if type(value) in (str, int, float) else None
+            self._attr_native_value = None if number is None else number * self._config.get("scale", 1)
+        elif self._sensor_id == "ethernet_mac":
+            self._attr_native_value = value if isinstance(value, str) and value else None
+        elif self._sensor_id == "battery_temperature":
             # cellTemp is 0.1 C
             try:
                 self._attr_native_value = float(value) * 0.1

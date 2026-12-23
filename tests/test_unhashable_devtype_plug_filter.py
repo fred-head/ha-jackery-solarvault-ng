@@ -64,7 +64,7 @@ async def test_switch_platform_skips_malformed_types_without_writable_controls(h
 
     await async_setup_entry(
         hass,
-        SimpleNamespace(entry_id="entry"),
+        SimpleNamespace(entry_id="entry", async_on_unload=Mock()),
         entities.extend,
     )
 

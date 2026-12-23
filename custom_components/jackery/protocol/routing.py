@@ -15,6 +15,7 @@ from enum import StrEnum
 from typing import Any
 
 from .normalization import extract_flat_body
+from .plans import TYPE_SCHEDULE, TYPE_STORM_LIST
 
 _CHILD_ARRAY_KEYS: tuple[str, ...] = (
     "plugs",
@@ -34,6 +35,8 @@ class MessageRoute(StrEnum):
     TYPE_23 = "type_23"
     TYPE_101 = "type_101"
     TYPE_102 = "type_102"
+    TYPE_104 = "type_104"
+    TYPE_43 = "type_43"
     TYPE_106 = "type_106"
     TYPE_107 = "type_107"
     TYPE_123 = "type_123"
@@ -119,6 +122,10 @@ def route_message_type(message_type: Any) -> RoutingDecision:
         route = MessageRoute.TYPE_101
     elif message_type == 102:
         route = MessageRoute.TYPE_102
+    elif message_type == TYPE_SCHEDULE:
+        route = MessageRoute.TYPE_104
+    elif message_type == TYPE_STORM_LIST:
+        route = MessageRoute.TYPE_43
     elif message_type == 106:
         route = MessageRoute.TYPE_106
     elif message_type == 107:
@@ -132,7 +139,7 @@ def route_message_type(message_type: Any) -> RoutingDecision:
         message_type=message_type,
         route=route,
         captures_host_metadata=message_type in (2, 23, 25, 106, 107),
-        refreshes_generic_children=message_type not in (23, 101, 102, 123),
+        refreshes_generic_children=message_type not in (23, 101, 102, 123, TYPE_SCHEDULE, TYPE_STORM_LIST),
     )
 
 

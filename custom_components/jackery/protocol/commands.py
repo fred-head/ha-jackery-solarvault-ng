@@ -103,6 +103,14 @@ def build_full_state_request(
     return _request(105, message_id=message_id, timestamp=timestamp, token=token, body=None)
 
 
+def build_plan_request(
+    message_type: int, *, message_id: int, timestamp: int, token: str | None,
+    body: dict[str, Any],
+) -> dict[str, Any]:
+    """Wrap a local schedule or Storm Warning request."""
+    return _request(message_type, message_id=message_id, timestamp=timestamp, token=token, body=body)
+
+
 def build_subdevice_request(
     *, message_id: int, timestamp: int, token: str | None, device_type: int
 ) -> dict[str, Any]:
