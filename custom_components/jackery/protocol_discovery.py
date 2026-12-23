@@ -440,9 +440,21 @@ class ProtocolDiscoveryState:
         self._device_type_overflow = 0
         self._structural_overflow = 0
         self._traversal_dropped = 0
+        self._revision = 0
 
-    @staticmethod
+    @property
+    def revision(self) -> int:
+        """Instance-local mutation token, independent of emitted sampling signals."""
+        return self._revision
+
+    def _increment(self, value: int, increment: int = 1) -> int:
+        if increment <= 0 or value == MAX_COUNTER:
+            return value
+        self._revision += 1
+        return _saturating_add(value, increment)
+
     def _record_bucket(
+        self,
         buckets: dict[Any, _MutableObservation],
         key: Any,
         *,
@@ -451,10 +463,13 @@ class ProtocolDiscoveryState:
     ) -> bool:
         current = buckets.get(key)
         if current is not None:
+            if current.count < MAX_COUNTER or current.last_seen_at != now:
+                self._revision += 1
             current.record(now)
             return True
         if len(buckets) >= limit:
             return False
+        self._revision += 1
         buckets[key] = _MutableObservation(1, now, now)
         return True
 
@@ -477,7 +492,7 @@ class ProtocolDiscoveryState:
             now=now,
             limit=MAX_MESSAGE_TYPE_BUCKETS,
         ):
-            self._message_type_overflow = _saturating_add(self._message_type_overflow)
+            self._message_type_overflow = self._increment(self._message_type_overflow)
         return key
 
     @staticmethod
@@ -505,7 +520,7 @@ class ProtocolDiscoveryState:
             now=now,
             limit=MAX_DEVICE_TYPE_BUCKETS,
         ):
-            self._device_type_overflow = _saturating_add(self._device_type_overflow)
+            self._device_type_overflow = self._increment(self._device_type_overflow)
         return key
 
     def _observe_command(
@@ -531,7 +546,7 @@ class ProtocolDiscoveryState:
             now=now,
             limit=MAX_COMMAND_BUCKETS,
         ):
-            self._command_overflow = _saturating_add(self._command_overflow)
+            self._command_overflow = self._increment(self._command_overflow)
         return key
 
     def _observe_structure(
@@ -544,7 +559,7 @@ class ProtocolDiscoveryState:
         now: float,
     ) -> StructuralKey | None:
         sampled = list(islice(value.items(), MAX_MAPPING_ENTRIES))
-        self._traversal_dropped = _saturating_add(
+        self._traversal_dropped = self._increment(
             self._traversal_dropped,
             max(0, len(value) - len(sampled)),
         )
@@ -565,7 +580,7 @@ class ProtocolDiscoveryState:
             if kind in {"object", "array"} and len(nested_shapes) < MAX_NESTED_SHAPES:
                 shape, dropped = _shape(item, depth=1)
                 nested_shapes.append(shape)
-                self._traversal_dropped = _saturating_add(self._traversal_dropped, dropped)
+                self._traversal_dropped = self._increment(self._traversal_dropped, dropped)
 
         if unknown_count == 0 and not mismatches:
             return None
@@ -582,7 +597,7 @@ class ProtocolDiscoveryState:
             now=now,
             limit=MAX_STRUCTURAL_SIGNATURES,
         ):
-            self._structural_overflow = _saturating_add(self._structural_overflow)
+            self._structural_overflow = self._increment(self._structural_overflow)
         return key
 
     @staticmethod
@@ -757,7 +772,7 @@ class ProtocolDiscoveryState:
             if not isinstance(items, list):
                 continue
             sample = list(islice(items, MAX_ARRAY_ITEMS))
-            self._traversal_dropped = _saturating_add(self._traversal_dropped, max(0, len(items) - len(sample)))
+            self._traversal_dropped = self._increment(self._traversal_dropped, max(0, len(items) - len(sample)))
             for item in sample:
                 if not isinstance(item, Mapping):
                     continue
@@ -1128,7 +1143,8 @@ class ProtocolDiscoveryState:
             > budget_bytes
         ):
             self._structures.pop(next(reversed(self._structures)))
-            self._structural_overflow = _saturating_add(self._structural_overflow)
+            self._revision += 1
+            self._structural_overflow = self._increment(self._structural_overflow)
 
 
 __all__ = [

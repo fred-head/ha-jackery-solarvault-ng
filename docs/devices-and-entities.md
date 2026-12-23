@@ -188,14 +188,15 @@ has a separate control entity.
 
 ## SmartMeter 3P and Shelly Pro 3EM
 
-The supported three-phase meter paths expose the following entities. Power
-totals are summed across phases. The cumulative phase energy readings are
-separate per-phase totals; do not add them to the total energy reading.
+The supported three-phase meter paths expose the following entities. The
+MQTT total power sensors show the meter-reported totals. The separate
+SolarVault energy-flow calculation can fall back to phase sums. The
+cumulative phase energy readings are separate per-phase totals.
 
 | Entity name | Type | MQTT field | Range | Options | Meaning |
 | --- | --- | --- | --- | --- | --- |
-| Total grid import power | Sensor | <code>tPhasePw</code> | — | — | Summed current grid import power across the phases. |
-| Total grid export power | Sensor | <code>tnPhasePw</code> | — | — | Summed current grid export power across the phases. |
+| Total grid import power | Sensor | <code>tPhasePw</code> | — | — | Total grid import power reported by the meter. |
+| Total grid export power | Sensor | <code>tnPhasePw</code> | — | — | Total grid export power reported by the meter. |
 | L1 import power | Sensor | <code>aPhasePw</code> | — | — | Current grid import power on phase L1. |
 | L2 import power | Sensor | <code>bPhasePw</code> | — | — | Current grid import power on phase L2. |
 | L3 import power | Sensor | <code>cPhasePw</code> | — | — | Current grid import power on phase L3. |
@@ -213,6 +214,20 @@ separate per-phase totals; do not add them to the total energy reading.
 | SmartMeter communication mode | Sensor | <code>commMode</code> | Codes 1, 2 | LAN; Cloud | Communication mode displayed as LAN or Cloud. |
 | SmartMeter communication status | Sensor | <code>commState</code> | Codes 0, 1 | Offline; Online | Online/offline status of the meter. |
 | SmartMeter IP address | Sensor | <code>wip</code> | — | — | IP address reported for the SmartMeter. |
+
+### MQTT meter attributes and reporting
+
+After a meter reports, its MQTT sensors can expose the same eight raw power
+attributes (`import_l1_w`, `import_l2_w`, `import_l3_w`, `import_total_w`,
+`export_l1_w`, `export_l2_w`, `export_l3_w`, `export_total_w`) and two
+configuration codes (`sche_phase`, `fun_form`). For example, a template can
+read `state_attr('sensor.meter_ip_address', 'import_l1_w')` using the entity ID
+from that installation. The attributes preserve the types reported by the meter.
+
+An unchanged Home Assistant state write still emits `state_reported` and
+advances `last_reported`. The timestamp records a Home Assistant write,
+which can also occur when another device's MQTT message redistributes cached
+meter readings.
 
 ## Other sub-device entities
 

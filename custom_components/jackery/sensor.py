@@ -36,6 +36,7 @@ from .devices.classification import (
     classify_device,
 )
 from .devices.classification import should_create_plug_switch as should_create_plug_switch
+from .devices.lookup import SensorLookup
 from .diagnostics_observation import (
     DiagnosticsObservationSnapshot,
     DiagnosticsObservationState,
@@ -104,7 +105,7 @@ from .protocol.network import (
 from .protocol.network import (
     wifi_is_disconnected as _wifi_is_disconnected,
 )
-from .protocol.normalization import normalize_payload_fields
+from .protocol.normalization import apply_field_aliases, normalize_payload_fields
 from .protocol.routing import (
     MessageRoute,
     RoutingDecision,
@@ -303,6 +304,7 @@ class JackeryDataCoordinator:
         self._topic_root = topic_prefix
 
         self._sensors: dict[str, Any] = {}
+        self._child_listener_keys: dict[str, list[str]] | None = None
         self._data_task: asyncio.Task[None] | None = None
         self._subscribed = False
         self._mqtt_transport = JackeryMqttTransport(hass)
@@ -410,11 +412,13 @@ class JackeryDataCoordinator:
     def register_sensor(self, sensor_id: str, entity: Any) -> None:
         """Register an HA entity for its supported MQTT or HTTP update path."""
         self._sensors[sensor_id] = entity
+        self._child_listener_keys = None
 
     def unregister_sensor(self, sensor_id: str) -> None:
         """注销传感器实体."""
         if sensor_id in self._sensors:
             del self._sensors[sensor_id]
+            self._child_listener_keys = None
 
     async def async_start(self) -> None:
         """Own every subscription as soon as it is created; unwind failed starts."""
@@ -860,8 +864,8 @@ class JackeryDataCoordinator:
             for item in raw_plugs:
                 if not isinstance(item, dict):
                     continue
-                classification = classify_device(item, ClassificationContext.PLUG_ARRAY)
                 if item.get("devType") is None:
+                    classification = classify_device(item, ClassificationContext.PLUG_ARRAY)
                     item = {**item, "devType": classification.dev_type}
                 new_plugs.append(item)
                 sn = _subdevice_sn(item)
@@ -878,8 +882,8 @@ class JackeryDataCoordinator:
             for item in raw_cts:
                 if not isinstance(item, dict):
                     continue
-                classification = classify_device(item, ClassificationContext.CT_ARRAY)
                 if item.get("devType") is None:
+                    classification = classify_device(item, ClassificationContext.CT_ARRAY)
                     item = {**item, "devType": classification.dev_type}
                 new_cts.append(item)
                 sn = _subdevice_sn(item)
@@ -924,6 +928,8 @@ class JackeryDataCoordinator:
         # 1. Known device → patch in place (skip null values, they carry no information)
         for key in ("plugs", "plug", "cts", "collectors"):
             items = self._data_cache.get(key)
+            if key == "plug" and items is self._data_cache.get("plugs"):
+                continue  # The identical list was already searched without a match.
             if not isinstance(items, list):
                 continue
             for item in items:
@@ -1046,11 +1052,20 @@ class JackeryDataCoordinator:
 
     def _entity_keys_for_subdevice(self, sn: str) -> list[str]:
         """Return all registered entity keys (unique_ids) belonging to a sub-device SN."""
-        return [
-            sensor_id
-            for sensor_id, entity in self._sensors.items()
-            if getattr(entity, "_plug_sn", None) == sn or getattr(entity, "_sm_sn", None) == sn
-        ]
+        # Rebuild in registry order after changes, including same-key replacements.
+        # A callback may unregister listeners while an earlier group is in use.
+        groups = getattr(self, "_child_listener_keys", None)
+        if groups is None:
+            groups = {}
+            for key, entity in self._sensors.items():
+                plug = getattr(entity, "_plug_sn", None)
+                meter = getattr(entity, "_sm_sn", None)
+                if isinstance(plug, str):
+                    groups.setdefault(plug, []).append(key)
+                if isinstance(meter, str) and meter != plug:
+                    groups.setdefault(meter, []).append(key)
+            self._child_listener_keys = groups
+        return groups.get(sn, [])
 
     def child_identity_allowed(self, sn: str) -> bool:
         """Do not recreate children whose persisted identity could not migrate."""
@@ -1118,6 +1133,8 @@ class JackeryDataCoordinator:
         all_devices = []
         for key in ("plugs", "plug", "cts", "collectors"):
             items = data.get(key)
+            if key == "plug" and items is data.get("plugs"):
+                continue  # Array merges normally publish the same list under both names.
             if isinstance(items, list):
                 all_devices.extend(items)
 
@@ -1154,6 +1171,8 @@ class JackeryDataCoordinator:
         new_switch_entities = []
         for plug in all_devices:
             sn = plug.get("deviceSn") or plug.get("sn")
+            if not sn or sn in self._known_plugs:
+                continue
             classification = classify_device(plug)
             dev_type = classification.dev_type
             sub_type = plug.get("subType")
@@ -1164,7 +1183,7 @@ class JackeryDataCoordinator:
             if entity_spec is None:
                 continue
 
-            if sn and sn not in self._known_plugs and self.child_identity_allowed(sn):
+            if self.child_identity_allowed(sn):
                 _LOGGER.info(f"Discovered new sub-device: {sn} (devType={dev_type}, subType={sub_type})")
                 self._child_membership().register(sn)
 
@@ -1339,7 +1358,7 @@ class JackeryDataCoordinator:
     def _calculate_energy_flow(self, data: dict) -> dict:
         """Normalize/cache runtime inputs, then delegate pure energy calculation."""
         try:
-            data.update(normalize_payload_fields(data))
+            apply_field_aliases(data)
             freshness: dict[str, SourceFreshness] | None = None
             if self is not None:
                 now = time.time()
@@ -1407,18 +1426,36 @@ class JackeryDataCoordinator:
 
     def _distribute_data(self, data: dict) -> None:
         """Distribute MQTT data only to entities supporting that callback."""
+        # A nested dispatch may change which row matches first, even if the
+        # previously selected row itself is unchanged. Keep only a generation.
+        self._dispatch_generation = getattr(self, "_dispatch_generation", 0) + 1
+        generation = self._dispatch_generation
+        lookup = None
         # HTTP-only sensors share this registry; callbacks may unregister entities.
         for entity in list(self._sensors.values()):
             update = getattr(entity, "_update_from_coordinator", None)
             if callable(update):
                 sn = getattr(entity, "_plug_sn", None)
                 if sn is not None and not self._subdevice_is_available(sn, time.time()):
+                    lookup = None
                     # Cached values must not undo a child's timeout during fan-out.
                     if entity.available:
                         entity._attr_available = False
                         entity.async_write_ha_state()
                     continue
-                update(data)
+                if (
+                    sn is not None
+                    and getattr(update, "__func__", None) is JackerySubDeviceSensor._update_from_coordinator
+                    and not entity._use_expansion
+                ):
+                    if lookup is None or generation != self._dispatch_generation:
+                        generation = self._dispatch_generation
+                        lookup = SensorLookup()
+                    update(data, lookup)
+                else:
+                    # Other callbacks may mutate the cache or dispatch recursively.
+                    lookup = None
+                    update(data)
 
     def _mark_all_offline(self) -> None:
         """Mark MQTT entities offline, preserving independent HTTP and energy counters."""
@@ -2138,7 +2175,7 @@ class JackerySubDeviceSensor(SensorEntity):
         self._coordinator.unregister_sensor(self._attr_unique_id)
         await super().async_will_remove_from_hass()
 
-    def _update_from_coordinator(self, data: dict) -> None:
+    def _update_from_coordinator(self, data: dict, lookup: SensorLookup | None = None) -> None:
         """Receive data from coordinator."""
         if self._use_expansion:
             exp_data = (data.get("expansion_batteries") or {}).get(self._plug_sn)
@@ -2162,13 +2199,15 @@ class JackerySubDeviceSensor(SensorEntity):
         if not source or not isinstance(source, list):
             return
 
-        my_plug = next((p for p in source if (p.get("sn") == self._plug_sn or p.get("deviceSn") == self._plug_sn)), None)
+        my_plug = (lookup or SensorLookup()).resolve(source, self._plug_sn)
         if not my_plug:
             return
 
-        self._raw_data = dict(my_plug)
+        self._raw_data = my_plug
 
         target_key = self._sensor_config.get("key")
+        if target_key is None:
+            return
 
         # Direct field access: ct_3phase (HTO907A, cts, devType=3) and
         # collector (HTO910A, collectors, devType=4) — no subType phase mapping.

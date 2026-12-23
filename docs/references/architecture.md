@@ -143,6 +143,16 @@ freshness attributes are compatibility views of the same state, not duplicate
 storage. The complete field inventory and reset contract are in
 [coordinator-state.md](../archive/coordinator-state.md).
 
+### MQTT listener lookup
+
+Each coordinator lazily groups child registration keys in registry order.
+Registration, replacement and removal invalidate these groups. The fan-out
+still visits the listener snapshot in order, checking child freshness at
+each callback. Consecutive list-backed sensors may share a detached, shallow
+read-only snapshot via `devices/lookup.py`. Switch command checks always read
+the live cache. See [phase 2](performance-optimization/02-device-processing.md)
+for lifetime, measurements and compatibility limits.
+
 ## Child discovery
 
 `custom_components/jackery/discovery.py` owns one `ChildDiscoveryState` per

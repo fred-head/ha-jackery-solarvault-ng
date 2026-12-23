@@ -7,6 +7,21 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+### Changed
+
+- Reduce repeated child listener scans, device lookups and shallow copies
+  during MQTT updates while keeping entity reporting and attributes intact.
+- Reduce synchronous work in the optional Protocol Observer for known MQTT
+  messages and sampled captures. Preserve discovery counters, storage formats
+  and sampling intervals.
+
+### Removed
+
+- Withdraw the two experimental performance options from the development
+  branch. MQTT three-phase meters expose the full attribute set and entity
+  reporting keeps its existing cadence. Previously saved settings for these
+  options are ignored.
+
 ## [3.1.3] - 2026-12-03
 
 ### Fixed

@@ -34,6 +34,7 @@ from custom_components.jackery.protocol_capture import ProtocolDiscoveryCapture
 from custom_components.jackery.protocol_discovery import (
     DISCOVERY_DETAIL_BUDGET_BYTES,
     MAX_COMMAND_BUCKETS,
+    MAX_COUNTER,
     MAX_DEVICE_TYPE_BUCKETS,
     MAX_MAPPING_ENTRIES,
     MAX_MESSAGE_TYPE_BUCKETS,
@@ -1259,3 +1260,72 @@ def test_diagnostics_snapshot_read_is_side_effect_free(hass) -> None:
     assert coordinator.protocol_discovery_snapshot() == before
     detached["message_type_overflow"] = 99
     assert coordinator.protocol_discovery_snapshot() == before
+
+
+def test_revision_tracks_repeats_saturation_and_trimming() -> None:
+    state = ProtocolDiscoveryState()
+    initial = state.revision
+    _observe(state, 2, {"batSoc": 0})
+    assert state.revision == initial
+    _observe(state, 2, {"extra": 0})
+    first = state.revision
+    assert first != initial
+    _observe(state, 2, {"extra": 1}, now=NOW + 1)
+    assert state.revision != first
+    observation = state.snapshot().structures[0].observation
+    assert (observation.count, observation.first_seen_at, observation.last_seen_at) == (2, NOW, NOW + 1)
+
+    data = state.to_storage()
+    data["structures"][0]["count"] = MAX_COUNTER
+    data["structural_overflow"] = MAX_COUNTER
+    data["traversal_dropped"] = MAX_COUNTER
+    restored = ProtocolDiscoveryState.from_storage(data)
+    assert restored is not None
+    before = restored.revision
+    _observe(restored, 2, {"extra": 1}, now=NOW + 1)
+    _observe(restored, 101, {"cts": [{}] * 20})
+    assert restored.revision == before
+    _observe(restored, 2, {"extra": 2}, now=NOW + 2)
+    assert restored.revision != before
+    updated = restored.snapshot().structures[0].observation
+    assert (updated.count, updated.last_seen_at) == (MAX_COUNTER, NOW + 2)
+    before = restored.revision
+    restored.enforce_storage_budget(1)
+    assert restored.revision != before
+    assert restored.snapshot().structures == ()
+    assert restored.snapshot().structural_overflow == MAX_COUNTER
+
+
+@pytest.mark.parametrize(
+    ("kind", "make_body", "limit", "counter"),
+    [
+        (None, lambda i: {}, MAX_MESSAGE_TYPE_BUCKETS, "message_type_overflow"),
+        (2, lambda i: {"cmd": 500 + i}, MAX_COMMAND_BUCKETS, "command_overflow"),
+        (101, lambda i: {"devType": 900 + i, "subType": 1}, MAX_DEVICE_TYPE_BUCKETS, "device_type_overflow"),
+        (2, lambda i: {str(j): 1 for j in range(i + 1)}, MAX_STRUCTURAL_SIGNATURES, "structural_overflow"),
+    ],
+)
+def test_overflows_advance_revision(kind, make_body, limit, counter) -> None:
+    state = ProtocolDiscoveryState()
+    for i in range(limit):
+        _observe(state, kind or 500 + i, make_body(i))
+    before = state.revision
+    # A different JSON type produces a new structural key even at the mapping limit.
+    body = {"new": None} if counter == "structural_overflow" else make_body(limit)
+    _observe(state, kind or 500 + limit, body)
+    assert getattr(state.snapshot(), counter) == 1
+    assert state.revision != before
+
+
+async def test_disabled_coordinator_skips_observer_construction_and_invalid_traffic(hass, monkeypatch) -> None:
+    def unexpected(*args, **kwargs):
+        pytest.fail("Disabled coordinator allocated or called the observer")
+
+    monkeypatch.setattr(ProtocolDiscoveryState, "__init__", unexpected)
+    monkeypatch.setattr(ProtocolDiscoveryCapture, "__init__", unexpected)
+    monkeypatch.setattr(ProtocolDiscoveryCapture, "observe_invalid", unexpected)
+    coordinator = _coordinator(hass, enabled=False)
+    _receive(coordinator, 2, {"pvPw": 0})
+    coordinator._handle_message(FakeMqttMsg("hb/device/HOST/status", "{"))
+    await coordinator.async_stop()
+    assert coordinator._protocol_discovery_capture is None

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 from copy import deepcopy
 
@@ -10,6 +11,7 @@ import pytest
 
 from custom_components.jackery import DOMAIN
 from custom_components.jackery import capture_storage as capture_storage_module
+from custom_components.jackery import protocol_capture as protocol_capture_module
 from custom_components.jackery.capture_storage import compact_size
 from custom_components.jackery.protocol_capture import (
     MAX_INITIAL_SAMPLES,
@@ -449,3 +451,185 @@ async def test_protocol_store_is_private_versioned_and_entry_scoped(hass, monkey
             True,
         ),
     ]
+
+
+async def test_known_messages_do_no_snapshot_budget_or_storage_work(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    assert _observe(capture, b"example")
+    await capture.async_flush()
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("Unchanged observation performed storage or snapshot work")
+
+    with monkeypatch.context() as scoped:
+        for name in ("snapshot", "to_storage", "enforce_storage_budget"):
+            scoped.setattr(capture.state, name, unexpected)
+        for name in ("_schedule_save", "_serialize", "_enforce_limits"):
+            scoped.setattr(capture, name, unexpected)
+        assert not _observe(capture, b"known", body={"batSoc": 0, "pvPw": 0})
+    await capture.async_clear()
+
+
+async def test_traversal_without_signals_schedules_persistence(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    saves = []
+    monkeypatch.setattr(capture, "_schedule_save", lambda: saves.append(capture.snapshot()))
+    assert not _observe(capture, b"many", body={"cts": [{}] * 20}, message_type=101)
+    assert len(saves) == 1
+    assert saves[0].traversal_dropped == 4
+    assert capture.raw_snapshot()["total_observed"] == 0
+    await capture.async_flush()
+    restored = _capture(hass)
+    await restored.async_load()
+    assert restored.snapshot() == saves[0]
+    await restored.async_clear()
+
+
+async def test_one_save_per_finding_including_invalid_rejected_and_dropped(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    saves = []
+    monkeypatch.setattr(capture, "_schedule_save", lambda: saves.append(True))
+    for payload, expected in ((b"a", True), (b"a", False), (None, False)):
+        for invalid in (False, True):
+            saves.clear()
+            if invalid:
+                result = capture.observe_invalid(topic=TOPIC, payload=payload, now=10_000)
+            else:
+                result = _observe(capture, payload, body={"unknown": 1})
+            assert result is expected
+            assert saves == [True]
+    raw = capture.raw_snapshot()
+    assert raw["total_observed"] == 6
+    assert raw["total_captured"] == raw["dropped_count"] == raw["sampled_out_count"] == 2
+    await capture.async_clear()
+
+
+async def test_sampling_interval_skips_hash_but_keeps_digest_window(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    for i in range(MAX_INITIAL_SAMPLES):
+        assert _observe(capture, str(i).encode())
+    payload = b"unique" * 1000
+    original = hashlib.sha256
+
+    def checked(data):
+        assert data != payload
+        return original(data)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(hashlib, "sha256", checked)
+        assert not _observe(capture, payload, now=13_599)
+    assert not _observe(capture, b"0", now=13_600)
+    assert _observe(capture, payload, now=13_600)
+    assert _observe(capture, b"0", now=17_200)
+    assert capture.raw_snapshot()["sampled_out_count"] == 2
+    await capture.async_clear()
+
+
+@pytest.mark.parametrize("limit", ["MAX_PROTOCOL_RAW_STORAGE_BYTES", "MAX_PROTOCOL_STORE_BYTES"])
+async def test_compact_ring_size_matches_storage_at_exact_boundary(hass, monkeypatch, limit) -> None:
+    prefix = 'hb/ä"'
+    topic = f"{prefix}/device/HOST_A/status"
+    capture = _capture(hass, prefix=prefix)
+    for i in range(11):
+        assert _observe(capture, str(i).encode(), topic=topic, now=10_000 + i * 3600)
+
+    def size():
+        data = capture._serialize()
+        return compact_size(data if limit == "MAX_PROTOCOL_STORE_BYTES" else data["raw_capture"])
+
+    boundary = size()
+    monkeypatch.setattr(protocol_capture_module, limit, boundary)
+    capture._enforce_limits()
+    assert size() == boundary
+    monkeypatch.setattr(protocol_capture_module, limit, boundary - 1)
+    capture._enforce_limits()
+    assert size() < boundary
+    assert capture.raw_snapshot()["stored_count"] == 10
+    # Removing nine more records changes both stored_count and overflow_count width.
+    monkeypatch.setattr(protocol_capture_module, limit, size() - 9 * (compact_size(capture._events[0]) + 1) + 1)
+    capture._enforce_limits()
+    assert size() == getattr(protocol_capture_module, limit)
+    assert capture.raw_snapshot()["stored_count"] == 1
+    assert capture.raw_snapshot()["overflow_count"] == 10
+    await capture.async_clear()
+
+
+async def test_admission_checks_structure_once_and_avoids_ring_copies(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    checks = []
+    enforce = capture.state.enforce_storage_budget
+
+    def counted(budget):
+        checks.append(budget)
+        enforce(budget)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(capture.state, "enforce_storage_budget", counted)
+        scoped.setattr(capture, "_raw_storage", lambda: pytest.fail("Copied the ring for a size check"))
+        assert _observe(capture, b"example")
+        assert capture.observe_invalid(topic=TOPIC, payload=b"bad", now=10_001)
+    assert checks == [MAX_PROTOCOL_STRUCTURE_STORAGE_BYTES]
+    await capture.async_clear()
+
+
+async def test_pending_samples_survive_stop_reload_and_clear(hass) -> None:
+    from custom_components.jackery.sensor import JackeryDataCoordinator
+
+    capture = _capture(hass)
+    coordinator = JackeryDataCoordinator(hass, "hb", None, None, "HOST_A", protocol_discovery_capture=capture)
+    coordinator.config_entry_id = "protocol-entry"
+    assert _observe(capture, b"example", now=10_000.0)
+    assert not _observe(capture, b"example", now=10_001.0)
+    expected = capture._serialize()
+    await coordinator.async_stop()
+    restored = _capture(hass)
+    await restored.async_load()
+    assert restored._serialize() == expected
+    assert not _observe(restored, b"example", now=14_000.0)
+    await restored.async_clear()
+    await restored.async_flush()
+    fresh = _capture(hass)
+    await fresh.async_load()
+    assert fresh.raw_snapshot()["total_observed"] == 0
+    assert fresh.snapshot().structures == ()
+    assert _observe(fresh, b"example", now=14_001.0)
+    await fresh.async_clear()
+
+
+async def test_sampling_budget_evicts_oldest_and_preserves_order_on_restore(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    for i in range(3):
+        assert _observe(capture, bytes([i]), message_type=800 + i, body={}, now=10_000.0)
+    buckets = capture._serialize()["raw_capture"]["sampling_buckets"]
+    exact = compact_size({"sampling_buckets": buckets[1:]})
+    monkeypatch.setattr(protocol_capture_module, "MAX_PROTOCOL_SAMPLING_STORAGE_BYTES", exact)
+    capture._enforce_limits()
+    assert capture._serialize()["raw_capture"]["sampling_buckets"] == buckets[1:]
+    assert capture.raw_snapshot()["sampling_overflow_count"] == 1
+    await capture.async_flush()
+    restored = _capture(hass)
+    await restored.async_load()
+    assert restored._serialize() == capture._serialize()
+    assert _observe(restored, bytes([0]), message_type=800, body={}, now=10_001.0)
+    assert restored.raw_snapshot()["sampling_overflow_count"] == 2
+    await restored.async_clear()
+
+
+async def test_count_eviction_precedes_ring_serialization(hass, monkeypatch) -> None:
+    capture = _capture(hass)
+    monkeypatch.setattr(protocol_capture_module, "MAX_PROTOCOL_EVENTS", 2)
+    sizes = []
+
+    def measure(data):
+        if isinstance(data, list):
+            sizes.append(len(data))
+        return compact_size(data)
+
+    monkeypatch.setattr(protocol_capture_module, "compact_size", measure)
+    for i in range(3):
+        assert capture.observe_invalid(topic=TOPIC, payload=bytes([i]), now=10_000 + i)
+    assert sizes == [1, 2, 2]
+    raw = capture.raw_snapshot()
+    assert raw["overflow_count"] == raw["dropped_count"] == 1
+    assert [base64.b64decode(event["payload_base64"]) for event in raw["events"]] == [bytes([1]), bytes([2])]
+    await capture.async_clear()

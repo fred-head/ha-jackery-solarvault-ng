@@ -277,15 +277,16 @@ class ProtocolDiscoveryCapture:
         """Observe structure and sample at most one relevant original payload."""
         if not isinstance(topic, str) or not self._accepts_topic(topic):
             return False
-        before = self._state.snapshot()
+        before = self._state.revision
         findings = self._state.observe(
             raw_envelope,
             body,
             message_type=message_type,
             now=now,
         )
-        self._state.enforce_storage_budget(MAX_PROTOCOL_STRUCTURE_STORAGE_BYTES)
-        changed = self._state.snapshot() != before
+        changed = self._state.revision != before
+        if changed:
+            self._state.enforce_storage_budget(MAX_PROTOCOL_STRUCTURE_STORAGE_BYTES)
         captured = False
         if findings:
             captured = self._consider_payload(
@@ -312,7 +313,7 @@ class ProtocolDiscoveryCapture:
         """Sample malformed bytes only after exact configured-host topic match."""
         if not isinstance(topic, str) or not self._accepts_topic(topic):
             return False
-        return self._consider_payload(
+        captured = self._consider_payload(
             topic=topic,
             payload=payload,
             findings=(DiscoverySignal("invalid_envelope", "invalid_envelope"),),
@@ -320,6 +321,8 @@ class ProtocolDiscoveryCapture:
             qos=qos,
             retain=retain,
         )
+        self._schedule_save()
+        return captured
 
     def _accepts_topic(self, topic: object) -> bool:
         return (
@@ -343,7 +346,6 @@ class ProtocolDiscoveryCapture:
         raw_payload = _payload_bytes(payload)
         if raw_payload is None:
             self._dropped_count = min(MAX_COUNTER, self._dropped_count + 1)
-            self._schedule_save()
             return False
 
         reason = findings[0].reason
@@ -353,7 +355,6 @@ class ProtocolDiscoveryCapture:
             separators=(",", ":"),
         ).encode("ascii")
         bucket_id = hashlib.sha256(identity_material).hexdigest()
-        digest = hashlib.sha256(raw_payload).hexdigest()
         bucket = self._sampling.get(bucket_id)
         if bucket is None:
             if len(self._sampling) >= MAX_SAMPLING_BUCKETS:
@@ -365,11 +366,13 @@ class ProtocolDiscoveryCapture:
             bucket = {"sample_count": 0, "last_sample_at": 0.0, "digests": []}
             self._sampling[bucket_id] = bucket
 
-        if digest in bucket["digests"] or (
-            bucket["sample_count"] >= MAX_INITIAL_SAMPLES and now - bucket["last_sample_at"] < SAMPLE_INTERVAL_SECONDS
-        ):
+        if bucket["sample_count"] >= MAX_INITIAL_SAMPLES and now - bucket["last_sample_at"] < SAMPLE_INTERVAL_SECONDS:
             self._sampled_out_count = min(MAX_COUNTER, self._sampled_out_count + 1)
-            self._schedule_save()
+            return False
+
+        digest = hashlib.sha256(raw_payload).hexdigest()
+        if digest in bucket["digests"]:
+            self._sampled_out_count = min(MAX_COUNTER, self._sampled_out_count + 1)
             return False
 
         bucket["sample_count"] = min(MAX_COUNTER, bucket["sample_count"] + 1)
@@ -395,11 +398,13 @@ class ProtocolDiscoveryCapture:
         )
         self._total_captured = min(MAX_COUNTER, self._total_captured + 1)
         self._enforce_limits()
-        self._schedule_save()
         return True
 
     def raw_snapshot(self) -> dict[str, Any]:
         """Return a detached raw-data view for the separate diagnostics area."""
+        return {**self._raw_metadata(), "events": [dict(event) for event in self._events]}
+
+    def _raw_metadata(self) -> dict[str, Any]:
         return {
             "capture_version": PROTOCOL_CAPTURE_VERSION,
             "total_observed": self._total_observed,
@@ -410,7 +415,6 @@ class ProtocolDiscoveryCapture:
             "overflow_count": self._overflow_count,
             "truncated_count": self._truncated_count,
             "sampling_overflow_count": self._sampling_overflow_count,
-            "events": [dict(event) for event in self._events],
         }
 
     async def async_flush(self) -> None:
@@ -440,49 +444,65 @@ class ProtocolDiscoveryCapture:
                 delay=PROTOCOL_SAVE_DELAY_SECONDS,
             )
 
+    def _sampling_buckets(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "identity": identity,
+                "sample_count": bucket["sample_count"],
+                "last_sample_at": bucket["last_sample_at"],
+                "digests": list(bucket["digests"]),
+            }
+            for identity, bucket in self._sampling.items()
+        ]
+
     def _raw_storage(self) -> dict[str, Any]:
-        return {
-            **self.raw_snapshot(),
-            "sampling_buckets": [
-                {
-                    "identity": identity,
-                    "sample_count": bucket["sample_count"],
-                    "last_sample_at": bucket["last_sample_at"],
-                    "digests": list(bucket["digests"]),
-                }
-                for identity, bucket in self._sampling.items()
-            ],
-        }
+        return {**self.raw_snapshot(), "sampling_buckets": self._sampling_buckets()}
 
     def _serialize(self) -> dict[str, Any]:
+        return self._storage_envelope(self._raw_storage())
+
+    def _storage_envelope(self, raw: dict[str, Any]) -> dict[str, Any]:
         return {
             "capture_version": PROTOCOL_CAPTURE_VERSION,
             "host_identity_version": _HOST_IDENTITY_VERSION,
             "host_identity": self._host_identity,
             "discovery_state": self._state.to_storage(),
-            "raw_capture": self._raw_storage(),
+            "raw_capture": raw,
         }
 
     def _enforce_limits(self) -> None:
-        self._state.enforce_storage_budget(MAX_PROTOCOL_STRUCTURE_STORAGE_BYTES)
-        while (
-            self._sampling
-            and compact_size({"sampling_buckets": self._raw_storage()["sampling_buckets"]})
-            > MAX_PROTOCOL_SAMPLING_STORAGE_BYTES
-        ):
-            self._sampling.pop(next(iter(self._sampling)))
-            self._sampling_overflow_count = min(
-                MAX_COUNTER,
-                self._sampling_overflow_count + 1,
-            )
-        while self._events and (
-            len(self._events) > MAX_PROTOCOL_EVENTS
-            or compact_size(self._raw_storage()) > MAX_PROTOCOL_RAW_STORAGE_BYTES
-            or compact_size(self._serialize()) > MAX_PROTOCOL_STORE_BYTES
-        ):
-            self._events.pop(0)
-            self._dropped_count = min(MAX_COUNTER, self._dropped_count + 1)
-            self._overflow_count = min(MAX_COUNTER, self._overflow_count + 1)
+        """Bound raw data after admission or restore. Discovery is already bounded."""
+        buckets = self._sampling_buckets()
+        sampling_bytes = compact_size({"sampling_buckets": buckets})
+        while buckets and sampling_bytes > MAX_PROTOCOL_SAMPLING_STORAGE_BYTES:
+            self._sampling.pop(buckets.pop(0)["identity"])
+            self._sampling_overflow_count = min(MAX_COUNTER, self._sampling_overflow_count + 1)
+            sampling_bytes = compact_size({"sampling_buckets": buckets})
+
+        while len(self._events) > MAX_PROTOCOL_EVENTS:
+            self._evict_oldest_event()
+        if not self._events:
+            return
+
+        # Compact JSON embeds objects verbatim. Replace the empty {} and []
+        # placeholders by their contents without re-encoding the entire ring.
+        envelope_bytes = compact_size(self._storage_envelope({})) - len(b"{}")
+        raw_limit = min(MAX_PROTOCOL_RAW_STORAGE_BYTES, MAX_PROTOCOL_STORE_BYTES - envelope_bytes)
+        event_bytes = compact_size(self._events) - len(b"[]")
+        while self._events:
+            # Recount metadata after eviction, including changes in digit widths.
+            # Joining the two objects replaces the adjacent '}{' with one comma.
+            header = {**self._raw_metadata(), "events": []}
+            raw_bytes = compact_size(header) + sampling_bytes - 1 + event_bytes
+            if raw_bytes <= raw_limit:
+                break
+            removed = self._evict_oldest_event()
+            event_bytes -= compact_size(removed) + (1 if self._events else 0)
+
+    def _evict_oldest_event(self) -> dict[str, Any]:
+        self._dropped_count = min(MAX_COUNTER, self._dropped_count + 1)
+        self._overflow_count = min(MAX_COUNTER, self._overflow_count + 1)
+        return self._events.pop(0)
 
 
 def _validated_sampling_bucket(value: object) -> tuple[str, dict[str, Any]] | None:
