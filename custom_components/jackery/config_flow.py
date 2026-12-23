@@ -229,6 +229,7 @@ class JackeryOptionsFlowHandler(config_entries.OptionsFlowWithReload):
 
             new_options = {
                 "smartmeter_http_poll": user_input["smartmeter_http_poll"],
+                "sm1p_http_poll": user_input["sm1p_http_poll"],
                 "smartmeter_poll_interval": user_input["smartmeter_poll_interval"],
                 CLOUD_FIRMWARE_ENABLED: cloud_enabled,
                 OPTION_PROTOCOL_DISCOVERY_ENABLED: user_input[
@@ -245,6 +246,7 @@ class JackeryOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 new_options[key] != current_options.get(key, default)
                 for key, default in (
                     ("smartmeter_http_poll", False),
+                    ("sm1p_http_poll", False),
                     ("smartmeter_poll_interval", DEFAULT_SMARTMETER_POLL_INTERVAL),
                     (CLOUD_FIRMWARE_ENABLED, False),
                     (OPTION_PROTOCOL_DISCOVERY_ENABLED, False),
@@ -309,6 +311,10 @@ class JackeryOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 vol.Required(
                     "smartmeter_http_poll",
                     default=current_options.get("smartmeter_http_poll", False),
+                ): bool,
+                vol.Required(
+                    "sm1p_http_poll",
+                    default=current_options.get("sm1p_http_poll", False),
                 ): bool,
                 vol.Required(
                     "smartmeter_poll_interval",

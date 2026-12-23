@@ -60,6 +60,7 @@ from .entities.sensor_definitions import (
 from .entities.sensor_definitions import (
     FUNC_ENABLE_BITS,
     SENSORS,
+    SMARTMETER_1P_HTTP_SENSOR_CONFIGS,
     SMARTMETER_HTTP_SENSOR_CONFIGS,
     SUBDEVICE_SENSORS,
     ChildSensorConfig,
@@ -79,6 +80,7 @@ from .identity import (
     child_device_identifier,
     child_unique_id,
     http_unique_id,
+    sm1p_http_unique_id,
     work_mode_sensor_unique_id,
 )
 from .protocol.commands import (
@@ -351,6 +353,8 @@ class JackeryDataCoordinator:
         # SmartMeter HTTP polling (optional feature, controlled via options flow)
         self._smartmeter_http_task: asyncio.Task[None] | None = None
         self._http_sm_sensor_sns_created: set[str] = set()
+        self._sm1p_http_task: asyncio.Task[None] | None = None
+        self._http_sm1p_sensor_sns_created: set[str] = set()
 
         # Relayed child reports also arrive on the host's status/event topics.
         topic_sn = device_sn or "+"
@@ -464,6 +468,9 @@ class JackeryDataCoordinator:
                 if entry and entry.options.get("smartmeter_http_poll", False):
                     self._smartmeter_http_task = asyncio.create_task(self._smartmeter_http_poll_loop())
                     _LOGGER.info("SmartMeter HTTP polling enabled (interval=%ds)", entry.options.get("smartmeter_poll_interval", 10))
+                if entry and entry.options.get("sm1p_http_poll", False):
+                    self._sm1p_http_task = asyncio.create_task(self._sm1p_http_poll_loop())
+                    _LOGGER.info("SmartMeter 1P HTTP polling enabled (interval=%ds)", entry.options.get("smartmeter_poll_interval", 10))
                 if self._cloud_firmware_monitor is not None:
                     self._cloud_firmware_monitor.set_expansion_serials(
                         self._expansion_battery_sns
@@ -505,7 +512,7 @@ class JackeryDataCoordinator:
         if had_subscriptions:
             _LOGGER.debug("MQTT subscription cleanup attempted for entry %s", self.config_entry_id)
 
-        tasks = [task for task in (self._data_task, self._smartmeter_http_task) if task and not task.done()]
+        tasks = [task for task in (self._data_task, self._smartmeter_http_task, self._sm1p_http_task) if task and not task.done()]
         for task in tasks:
             task.cancel()
         # Child-task cancellation is expected. Cancellation of the caller must
@@ -1709,6 +1716,85 @@ class JackeryDataCoordinator:
             if entity is not None and hasattr(entity, "mark_http_unavailable"):
                 entity.mark_http_unavailable()
 
+    def _find_sm1p_ip_and_sn(self) -> tuple[str | None, str | None]:
+        """Find the first HTO906A with a reported local IP address."""
+        for item in self._data_cache.get("cts") or []:
+            if isinstance(item, dict) and classify_device(item).model is DeviceModel.HTO906A:
+                ip = item.get("wip")
+                sn = item.get("deviceSn") or item.get("sn")
+                if isinstance(ip, str) and ip and isinstance(sn, str) and sn:
+                    return ip, sn
+        return None, None
+
+    async def _sm1p_http_poll_loop(self) -> None:
+        """Poll the HTO906A using the shared SmartMeter HTTP transport."""
+        entry = self.hass.config_entries.async_get_entry(self.config_entry_id)
+        poll_interval = entry.options.get("smartmeter_poll_interval", 10) if entry else 10
+        transport = SmartMeterHttpTransport(async_get_clientsession(self.hass))
+        measurement_keys = tuple(config["key"] for config in SMARTMETER_1P_HTTP_SENSOR_CONFIGS.values())
+        failures = 0
+        last_sn: str | None = None
+        while True:
+            try:
+                ip, sm_sn = self._find_sm1p_ip_and_sn()
+                if ip and sm_sn:
+                    if last_sn and last_sn != sm_sn:
+                        self._mark_sm1p_http_sensors_unavailable(last_sn)
+                        failures = 0
+                    last_sn = sm_sn
+                    try:
+                        result = await transport.fetch_measurement(ip, measurement_keys)
+                        if result.data is not None:
+                            if sm_sn not in self._http_sm1p_sensor_sns_created:
+                                await self._create_sm1p_http_sensors(sm_sn)
+                                self._http_sm1p_sensor_sns_created.add(sm_sn)
+                            self._distribute_sm1p_http_data(sm_sn, result.data)
+                            failures = 0
+                        else:
+                            failures += 1
+                    except SmartMeterHttpRequestError as error:
+                        _LOGGER.debug("SmartMeter 1P HTTP poll failed (%s): %s", ip, error)
+                        failures += 1
+                    if failures == HTTP_FAILURE_THRESHOLD:
+                        _LOGGER.warning("SmartMeter 1P HTTP unreachable for %d polls", failures)
+                        self._mark_sm1p_http_sensors_unavailable(sm_sn)
+                elif last_sn:
+                    failures += 1
+                    if failures == HTTP_FAILURE_THRESHOLD:
+                        self._mark_sm1p_http_sensors_unavailable(last_sn)
+                await asyncio.sleep(poll_interval if ip and sm_sn else 30)
+            except asyncio.CancelledError:
+                break
+            except Exception:
+                _LOGGER.exception("SmartMeter 1P HTTP poll loop error")
+                try:
+                    await asyncio.sleep(poll_interval)
+                except asyncio.CancelledError:
+                    break
+        if last_sn:
+            self._mark_sm1p_http_sensors_unavailable(last_sn)
+
+    async def _create_sm1p_http_sensors(self, sm_sn: str) -> None:
+        if not self.add_entities_callback or not self.child_identity_allowed(sm_sn):
+            return
+        entities = [
+            JackerySmartMeter1PHttpSensor(sm_sn, key, config, self, self.config_entry_id)
+            for key, config in SMARTMETER_1P_HTTP_SENSOR_CONFIGS.items()
+        ]
+        self.add_entities_callback(entities)
+
+    def _distribute_sm1p_http_data(self, sm_sn: str, data: dict) -> None:
+        for key in SMARTMETER_1P_HTTP_SENSOR_CONFIGS:
+            entity = self._sensors.get(f"http_sm1p_{sm_sn}_{key}")
+            if entity is not None and hasattr(entity, "_update_from_http"):
+                entity._update_from_http(data)
+
+    def _mark_sm1p_http_sensors_unavailable(self, sm_sn: str) -> None:
+        for key in SMARTMETER_1P_HTTP_SENSOR_CONFIGS:
+            entity = self._sensors.get(f"http_sm1p_{sm_sn}_{key}")
+            if entity is not None and hasattr(entity, "mark_http_unavailable"):
+                entity.mark_http_unavailable()
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -2459,3 +2545,37 @@ class JackerySmartMeterHttpSensor(SensorEntity):
         if self._attr_available:
             self._attr_available = False
             self.async_write_ha_state()
+
+
+class JackerySmartMeter1PHttpSensor(JackerySmartMeterHttpSensor):
+    """Single-phase HTTP sensor, sharing parsing and availability behavior."""
+
+    def __init__(
+        self,
+        sm_sn: str,
+        sensor_key: str,
+        sensor_config: ChildSensorConfig,
+        coordinator: JackeryDataCoordinator,
+        config_entry_id: str,
+    ) -> None:
+        super().__init__(sm_sn, sensor_key, sensor_config, coordinator, config_entry_id)
+        self._attr_translation_key = f"http_sm1p_{sensor_key}"
+        host = coordinator._device_sn or config_entry_id
+        self._attr_unique_id = sm1p_http_unique_id(host, sm_sn, sensor_key)
+        self._attr_device_info = build_device_info(
+            getattr(coordinator, "hass", None),
+            config_entry_id,
+            identifiers={(DOMAIN, child_device_identifier(host, sm_sn))},
+            parent_identifier=(DOMAIN, host),
+            name=f"Jackery SmartMeter {sm_sn}",
+            manufacturer="Jackery",
+            model="SmartMeter HTO906A",
+        )
+
+    async def async_added_to_hass(self) -> None:
+        await SensorEntity.async_added_to_hass(self)
+        self._coordinator.register_sensor(f"http_sm1p_{self._sm_sn}_{self._sensor_key}", self)
+
+    async def async_will_remove_from_hass(self) -> None:
+        self._coordinator.unregister_sensor(f"http_sm1p_{self._sm_sn}_{self._sensor_key}")
+        await SensorEntity.async_will_remove_from_hass(self)

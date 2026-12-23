@@ -1,5 +1,14 @@
 # Community / Official feature matrix
 
+## Community PR #35 (HTO906A HTTP)
+
+The optional HTO906A polling from [csoscd PR #35](https://github.com/csoscd/ha-solarvault/pull/35)
+is ported in the NG feature branch. Its `devType=3`, `subType=4` child is found
+through MQTT metadata (`wip`), then polled at `/api/measurement`. The nine
+HTTP fields and upstream unique-ID pattern are preserved. NG uses its existing
+validated HTTP transport and host-scoped device identity. Hardware behavior
+has not been independently verified in NG.
+
 The subsequent [energy-source comparison](energy-source-policy.md#upstream-comparison)
 pins freshly fetched official/community heads and classifies Type-106 protection,
 CT zero/presence, collector fallback and battery/home formulas. Official's

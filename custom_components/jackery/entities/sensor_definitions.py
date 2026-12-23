@@ -28,6 +28,7 @@ __all__ = [
     "ONGRID_STATUS_MAP",
     "SENSORS",
     "SMARTMETER_HTTP_SENSOR_CONFIGS",
+    "SMARTMETER_1P_HTTP_SENSOR_CONFIGS",
     "SUBDEVICE_SENSORS",
     "WIFI_SIGNAL_QUALITY_OPTIONS",
     "WORK_MODE_MAP",
@@ -1107,4 +1108,16 @@ SMARTMETER_HTTP_SENSOR_CONFIGS: dict[str, ChildSensorConfig] = {
     "power_factor_l2":   {"key": "fact2", "unit": None, "scale": 0.001,                  "device_class": SensorDeviceClass.POWER_FACTOR,  "state_class": SensorStateClass.MEASUREMENT, "icon": "mdi:angle-acute"},
     "power_factor_l3":   {"key": "fact3", "unit": None, "scale": 0.001,                  "device_class": SensorDeviceClass.POWER_FACTOR,  "state_class": SensorStateClass.MEASUREMENT, "icon": "mdi:angle-acute"},
     "frequency":         {"key": "freq",  "unit": UnitOfFrequency.HERTZ,                 "device_class": SensorDeviceClass.FREQUENCY,     "state_class": SensorStateClass.MEASUREMENT, "icon": "mdi:sine-wave"},
+}
+
+SMARTMETER_1P_HTTP_SENSOR_CONFIGS: dict[str, ChildSensorConfig] = {
+    "voltage": {"key": "volt", "unit": UnitOfElectricPotential.VOLT, "device_class": SensorDeviceClass.VOLTAGE, "state_class": SensorStateClass.MEASUREMENT},
+    "current": {"key": "curr", "unit": UnitOfElectricCurrent.AMPERE, "device_class": SensorDeviceClass.CURRENT, "state_class": SensorStateClass.MEASUREMENT},
+    "power": {"key": "power", "unit": UnitOfPower.WATT, "device_class": SensorDeviceClass.POWER, "state_class": SensorStateClass.MEASUREMENT},
+    "reactive_power": {"key": "rep", "unit": UnitOfReactivePower.VOLT_AMPERE_REACTIVE, "device_class": SensorDeviceClass.REACTIVE_POWER, "state_class": SensorStateClass.MEASUREMENT},
+    "apparent_power": {"key": "ap", "unit": UnitOfApparentPower.VOLT_AMPERE, "device_class": SensorDeviceClass.APPARENT_POWER, "state_class": SensorStateClass.MEASUREMENT},
+    "power_factor": {"key": "fact", "unit": None, "scale": 0.001, "device_class": SensorDeviceClass.POWER_FACTOR, "state_class": SensorStateClass.MEASUREMENT},
+    "frequency": {"key": "freq", "unit": UnitOfFrequency.HERTZ, "device_class": SensorDeviceClass.FREQUENCY, "state_class": SensorStateClass.MEASUREMENT},
+    "energy_import": {"key": "engy", "unit": UnitOfEnergy.KILO_WATT_HOUR, "device_class": SensorDeviceClass.ENERGY, "state_class": SensorStateClass.TOTAL_INCREASING},
+    "energy_export": {"key": "engyo", "unit": UnitOfEnergy.KILO_WATT_HOUR, "device_class": SensorDeviceClass.ENERGY, "state_class": SensorStateClass.TOTAL_INCREASING},
 }

@@ -7,6 +7,12 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+### Added
+
+- Add optional local HTTP polling for the HTO906A SmartMeter 1P with nine
+  single-phase measurement and energy sensors. The option is disabled by default
+  and shares the existing SmartMeter poll interval.
+
 ### Changed
 
 - Reduce repeated child listener scans, device lookups and shallow copies
