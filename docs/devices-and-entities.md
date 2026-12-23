@@ -194,23 +194,27 @@ has a separate control entity.
 ### Custom-mode schedules
 
 The **Schedule** calendar shows the recurring plans stored on the SolarVault.
-Create a daily or weekly timed event with its power as the title, for example
-`-400 W` to charge from the grid or `150 W` to discharge into the home.
-Each event represents a recurring series. Edit or delete the series to change
-the plan. App changes appear after the next device list refresh.
+In Home Assistant, open **Calendar** and create a timed event in **Schedule**.
+Enter its power as the title, for example `-400 W` to charge from the grid or
+`150 W` to discharge into the home. Set it to repeat daily or weekly without an
+end date. When you edit or delete a recurring event, choose **all future
+events** to apply the change to the stored series. App changes appear after the
+next device list refresh.
 
 - Each plan has a power number and an on/off switch. The controls are available
   in **Custom** mode, which is also what **Schedules active** reports.
 - The calendar and actions also work outside **Custom** mode. In that case the
   SolarVault stores the plans for later use.
-- Use local times and include the day on which an overnight plan starts. The
-  device compares times across the whole week, so two plans may not overlap even
-  if they use different weekdays. The integration allows up to 20 schedules
-  with nonzero power from −2500 to 2500 W.
+- Use local times with minute precision and select the start day for an
+  overnight plan. Choose distinct time ranges for each plan because the device
+  checks overlaps across all weekdays. The integration allows up to 20
+  schedules with nonzero power from −2500 to 2500 W.
 
 To create a plan from an automation, give it an ID and reuse that ID for later
 edits. Only the supplied fields change when editing an existing plan. A new
-plan requires `power`, `start` and `end`; it runs every day if `days` is omitted.
+plan requires `power`, `start` and `end`. Set `days` to choose weekdays or omit it
+to run daily. Use `enabled: false` to create a paused plan and up to 12 printable
+ASCII characters for the ID.
 
 ```yaml
 action: jackery.set_schedule
@@ -227,8 +231,9 @@ with `config_entry_id` when multiple SolarVault entries are loaded.
 
 ### Storm Warning
 
-The **Storm Warning** calendar shows timed, one-off charging windows. Create,
-edit or delete an event to change the corresponding window. The device stores
+The **Storm Warning** calendar shows timed, one-off charging windows. In
+**Calendar**, add a timed event with a start and end and leave **Repeat** off.
+Edit or delete the event to change the corresponding window. The device stores
 the start and end, and Home Assistant displays the window as **Storm Warning**.
 Creating or editing a window enables the **Storm Warning** switch when needed.
 Turning the switch off stops the windows from charging while keeping their
@@ -237,9 +242,21 @@ and the switch is on.
 
 Automations can create or update a window with `jackery.set_storm_warning` and
 delete it with `jackery.delete_storm_warning`. Set `start` and `end` as datetimes
-and supply an optional `id` to update the same window later. Deleting takes the
-ID. The integration allows up to 10 windows. Choose `config_entry_id` when
-multiple SolarVault entries are loaded.
+and use the same `id` to update the window later. The end must be in the future.
+The example below sets a one-hour charging window starting five minutes after
+the action runs.
+
+```yaml
+action: jackery.set_storm_warning
+data:
+  id: offpeak
+  start: "{{ (utcnow() + timedelta(minutes=5)).isoformat() }}"
+  end: "{{ (utcnow() + timedelta(minutes=65)).isoformat() }}"
+```
+
+Use `jackery.delete_storm_warning` with the window ID to remove it. The
+integration allows up to 10 windows and accepts IDs of up to 23 printable ASCII
+characters. Choose `config_entry_id` when multiple SolarVault entries are loaded.
 
 The calendars appear after the device replies to their respective MQTT list
 queries. Upstream tested firmware 1.6.0. Confirmation and availability are

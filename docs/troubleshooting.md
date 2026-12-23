@@ -121,7 +121,7 @@ the integration.
   connected to MQTT.
 - Check the device page in **Settings → Devices & services** for the
   SolarVault's discovered devices.
-- Confirm that the device type is covered in the [device overview](devices-and-entities.md#device-overview).
+- Check whether the integration supports the device. [Device support matrix](devices-and-entities.md#device-support-matrix)
 
 The entity set depends on the reported device type and firmware. The integration
 does not create entities for every meter or accessory model.
@@ -161,6 +161,15 @@ is in Cloud mode, use the Jackery app or restore its local/LAN connection before
 trying the Home Assistant switch again.
 
 ## Readings or controls do not match expectations
+
+### The Schedule or Storm Warning calendar is missing
+
+The two calendars appear independently after the SolarVault returns a valid
+list for each feature over MQTT. Check that the calendar is selected in the
+Home Assistant calendar view and that the SolarVault is responding over MQTT.
+Upstream exercised these features on firmware 1.6.0. If the Schedule calendar
+appears and its power and enable controls are unavailable, check that the
+SolarVault reports **Custom** mode. [Local plan controls](devices-and-entities.md#custom-mode-schedules)
 
 ### Grid readings do not match the whole-home meter
 

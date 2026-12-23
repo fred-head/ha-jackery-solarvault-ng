@@ -33,8 +33,8 @@ repository or the protocol reference establishes them.
 | Message/context | Device scope | Expected JSON type | Known fields | Evidence and decision |
 | --- | --- | --- | --- | --- |
 | Envelope | Host message | `integer` / `object` | `type`; `body` | Implemented routing contract in `protocol/routing.py`; envelope metadata also includes `eventId`, `messageId`, `ts`, `deviceType`, `token`, and `softver`. Only `type` and `body` have structural type checks. |
-| Type 2, `cmd` absent or `cmd=106` | Host status | `integer` or `number` | `batSoc`, `soc`, `batInPw`, `batOutPw`, `cellTemp`, `batNum`, `batState`, `pvPw`, `inOngridPw`, `outOngridPw`, `maxOutPw`, `maxFeedGrid`, `maxInvStdPw`, `maxGridStdPw`, `swEpsInPw`, `swEpsOutPw`, `swEpsState`, `swEps`, `stackInPw`, `stackOutPw`, `socChgLimit`, `socDischgLimit`, `socForceChg`, `autoStandby`, `isAutoStandby`, `ethPort`, `wsig`, `ability`, `maxIotNum`, `stat`, `workMode`, `workModel`, `ongridStat`, `ctStat`, `gridSate`, `otherLoadPw`, `inCtEgy`, `outCtEgy`, `maxCellTemp`, `minCellTemp`, `maxCellVolt`, `minCellVolt`, `stackChgCurLimit`, `stackDischgCurLimit`, `emsChgCurLimit`, `emsDischgCurLimit`, `pcsSetPw` | Category C for the original set. Category A for the nine appended names: the sanitized 3.0.1 replay observed each as a JSON integer in all five Type-2 `cmd=106` samples. Their exact semantic roles, units and ranges remain unverified. Missing `cmd` remains valid for partial status updates. |
-| Type 2, `cmd=107` | Host write acknowledgement | `integer` or `number` | Writable status fields: `socChgLimit`, `socDischgLimit`, `maxOutPw`, `maxFeedGrid`, `autoStandby`, `isAutoStandby`, `swEps`, `socForceChg`, `reboot`, `workModel`, `defaultPw`, `isFollowMeterPw`, `offGridDown` | Category C: RE §7.6.8 documents the Type-1 write acknowledgement as Type 2 / `cmd=107` and lists acknowledged parameters. This narrow context does not inherit every Type-2 status field. |
+| Type 2, `cmd` absent or `cmd=106` | Host status | `integer` or `number` | `batSoc`, `soc`, `batInPw`, `batOutPw`, `cellTemp`, `batNum`, `batState`, `pvPw`, `inOngridPw`, `outOngridPw`, `maxOutPw`, `maxFeedGrid`, `maxInvStdPw`, `maxGridStdPw`, `swEpsInPw`, `swEpsOutPw`, `swEpsState`, `swEps`, `stackInPw`, `stackOutPw`, `socChgLimit`, `socDischgLimit`, `socForceChg`, `autoStandby`, `isAutoStandby`, `ethPort`, `wsig`, `ability`, `maxIotNum`, `stat`, `workMode`, `workModel`, `ongridStat`, `ctStat`, `gridSate`, `otherLoadPw`, `inCtEgy`, `outCtEgy`, `maxCellTemp`, `minCellTemp`, `maxCellVolt`, `minCellVolt`, `stackChgCurLimit`, `stackDischgCurLimit`, `emsChgCurLimit`, `emsDischgCurLimit`, `pcsSetPw` | Category C for the original set. Category A for the nine appended names: the sanitized 3.0.1 replay observed each as a JSON integer in all five Type-2 `cmd=106` samples. The replay establishes the JSON type. The later community cell-sensor port documents the temperature and voltage scales. Missing `cmd` remains valid for partial status updates. |
+| Type 2, `cmd=107` | Host write acknowledgement | `integer` or `number` | Writable status fields: `socChgLimit`, `socDischgLimit`, `maxOutPw`, `maxFeedGrid`, `autoStandby`, `isAutoStandby`, `swEps`, `socForceChg`, `reboot`, `workModel`, `defaultPw`, `isFollowMeterPw`, `offGridDown`, `wps` | Category C: RE §7.6.8 documents the Type-1 write acknowledgement as Type 2 / `cmd=107`. The [local plan protocol](protocol-routing-commands.md#local-schedule-and-storm-warning-follow-up) documents the `wps` acknowledgement. |
 | Type 2, `cmd` absent or `cmd=106` | Host status | `string` | `wname`, `eip`, `emac`, `wip` | Category C: RE §7.6.3.7 and existing network status handling. |
 | Type 2, `cmd` absent or `cmd=106` | Host status | `object` | `pv1`, `pv2`, `pv3`, `pv4` | Category C: RE §7.6.3.2 documents each PV string as an object containing `pvPw` and `commState`. Those nested keys are checked too. A scalar in place of this object is a type mismatch. |
 | Type 106, `cmd` absent or `cmd=120` | Host full state | Type-2 status fields established independently plus numeric fields | Established Type-2 status fields, plus `gridInPw`, `gridOutPw`, `gridBuyPw`, `gridSellPw`, `inGridSidePw`, `outGridSidePw`, `defaultPw`, `energyPlanPw`, `isFollowMeterPw`, `offGridDown`, `offGridTime`, `standbyPw`, `pvMaxChgPower`, `maxSysOutPw`, `maxSysInPw`, `chargePlanPw`, `wps`, `wpc`, `funcEnable` | Category C for the implemented set. The nine replay-only Type-2 additions are not inherited without Type-106 evidence. `chargePlanPw` also appears in all five replayed Type-106 samples. Missing `cmd` is accepted for partial state updates. |
@@ -42,6 +42,8 @@ repository or the protocol reference establishes them.
 | Type 23 | Host energy statistics | `integer` or `number` | `pvEgy`, `pv1Egy`, `pv2Egy`, `pv3Egy`, `pv4Egy`, `batChgEgy`, `batDisChgEgy`, `inOngridEgy`, `outOngridEgy`, `inEpsEgy`, `outEpsEgy`, `pvOtBatEgy`, `pvOtAcEgy`, `pvOtOngridEgy`, `ongridOtAcLoadEgy`, `batOtAcEgy`, `batOtGridEgy`, `ongridOtBatEgy`, `acOtBatEgy`, `acOtOngridEgy` | Category B: HA energy definitions plus the historical Type-23 host observation in RE §7.6.4.1; no raw packet is checked in here. |
 | Type 23 | BP2500, `devType=1`, `subType=0` | `integer` or `number` | `inEgy`, `outEgy` | Category A: these are existing expansion-energy entities and are named in the supplied 3.0.1 live diagnosis as the same two fields counted on both observer paths. RE §7.6.4.3 documents their meaning. They are now checked once on `expansion_item`. |
 | Type 23 | SmartMeter 3P: Shelly Pro 3EM, `devType=3`, `subType=2`; HTO907A, `subType=5` | `integer` or `number` | `tPhaseEgy`, `tnPhaseEgy`, `aPhaseEgy`, `bPhaseEgy`, `cPhaseEgy`, `anPhaseEgy`, `bnPhaseEgy`, `cnPhaseEgy` | Category A/C: the supplied 2026-11-30 diagnosis export reports 283 Type-23 Shelly child observations with these eight fields; existing child sensor definitions cover the same energy keys. Type-101 real-time power fields are not accepted in this Type-23 energy context. |
+| Type 43 | Host Storm Warning list | `array` | `storm` | The observer recognizes `cmd=23` and checks the list container. [Local plan protocol](protocol-routing-commands.md#local-schedule-and-storm-warning-follow-up) |
+| Type 104 | Host Custom-mode schedule reply | `integer` / `array` | `actionType`, `taskType`; `tasks` | The observer recognizes `cmd=112`. Operational parsing uses complete lists from `actionType=4`. [Local plan protocol](protocol-routing-commands.md#local-schedule-and-storm-warning-follow-up) |
 | Type 101 | Host child lists | `array` | `plugs`, `plug`, `socket`, `sockets`, `cts`, `ct`, `collectors` | Existing MQTT routing and child-discovery containers. Each list item is checked separately using its family. |
 | Type 101 child | Smart Plug, `devType=6` (or inferred from the plug list) | `integer` or `number` | `switchSta`, `sysSwitch`, `totalEgy`, `inPw`, `outPw`, `power` | Category C: existing switch/entity mappings and classification contract. Common child identity and communication fields also apply. |
 | Type 101 child | CT/SmartMeter supported subtype | `integer` or `number` | `phasePw`, `phaseEgy`, `aPhasePw`, `bPhasePw`, `cPhasePw`, `tPhasePw`, `anPhasePw`, `bnPhasePw`, `cnPhasePw`, `tnPhasePw`, uppercase phase aliases, corresponding `*PhaseEgy` fields, `inPw`, `outPw` | Category C: child sensor definitions and RE field tables. Meter-specific fields are not accepted for an unrecognized subtype merely because the generic device classifier has a fallback. |
@@ -62,13 +64,12 @@ limited to supported subtypes 2 and 5. Unknown child fields, JSON type
 mismatches, and known fields in another message context continue to be
 reported.
 
-The replay establishes the nine added Type-2 names in the observed `type=2`,
-`cmd=106` context, but does not establish their full semantics, units, ranges,
-model coverage, or whether they are writable. Static firmware evidence in
-`solarvault-re-ng/docs/firmware-1.5-to-1.6-analysis.md` remains unresolved on
-those points. `tempUnit` is accepted only in the Type-106 state context; its
-integer shape is observed, while its meaning/value mapping is not established.
-These discovery contracts do not create or imply HA entities.
+The replay establishes the nine Type-2 names in the observed `type=2`,
+`cmd=106` context. For the cell fields, the user-facing reference lists
+the scales adopted from the firmware 1.6.0 community port. The other five fields
+remain structural observations. `tempUnit` is accepted as an integer in the
+Type-106 state context and its value mapping remains open.
+[Cell sensor definitions](../devices-and-entities.md#battery)
 
 ### Real-capture replay (2026-11-27)
 
@@ -87,12 +88,13 @@ repository.
 | **Total** | **17** | **24** | **10** | **0** | All 10 optimized pre-correction findings came from the two repeated field groups above; no actual unknown command, message type, or JSON type mismatch occurred. |
 
 The nine Type-2 fields and `tempUnit` were present in every sample of their
-respective contexts, so they are live-observed structural fields even though
-their domain semantics remain open. `chargePlanPw` was also present in all five
+respective contexts. The replay established the field names and JSON types.
+NG uses the cell temperature and voltage scales documented by the later
+community port. `chargePlanPw` was also present in all five
 Type-106 samples and was already covered. The capture contains no Type-23 host
 or Type-101 SmartMeter sample; those contexts are not real-capture verified.
 The 17-event export is a subset of 93 stored samples (76 omitted), from one
-sanitized host, so it does not establish device/model-wide prevalence.
+sanitized host. [Cell sensor evidence](https://github.com/csoscd/ha-solarvault/commit/d9dfd3c33bce2790f58fd94770b19445b5114c1f)
 
 ### Evidence limits
 
