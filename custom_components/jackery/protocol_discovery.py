@@ -53,6 +53,7 @@ _CHILD_ARRAY_KEYS: Final = (
     "ct",
     "collectors",
 )
+_TYPE101_ARRAY_KEYS: Final = (*_CHILD_ARRAY_KEYS, "batteryPacks")
 _KNOWN_ENVELOPE_FIELDS: Final = frozenset(
     {"type", "body", "eventId", "messageId", "ts", "deviceType", "token", "softver"}
 )
@@ -133,6 +134,7 @@ _CHILD_COLLECTOR_FIELDS: Final = _CHILD_COMMON_FIELDS | frozenset(
     {"inPw", "outPw", "wip"}
 )
 _CHILD_EXPANSION_FIELDS: Final = _CHILD_COMMON_FIELDS | frozenset({"inEgy", "outEgy"})
+_CHILD_BATTERY_PACK_FIELDS: Final = _CHILD_COMMON_FIELDS | frozenset({"batSoc", "inPw", "outPw"})
 _TYPE23_SMARTMETER_FIELDS: Final = _CHILD_COMMON_FIELDS | frozenset(
     {
         "tPhaseEgy", "tnPhaseEgy", "aPhaseEgy", "bPhaseEgy", "cPhaseEgy",
@@ -140,10 +142,11 @@ _TYPE23_SMARTMETER_FIELDS: Final = _CHILD_COMMON_FIELDS | frozenset(
     }
 )
 _CHILD_ARRAY_FIELDS: Final = _COMMON_PAYLOAD_FIELDS
+_TYPE101_ARRAY_FIELDS: Final = _CHILD_ARRAY_FIELDS | {"batteryPacks"}
 _PV_ITEM_FIELDS: Final = frozenset({"pvPw", "commState"})
 
 _KNOWN_PAYLOAD_FIELDS: Final = frozenset().union(
-    _COMMON_PAYLOAD_FIELDS,
+    _TYPE101_ARRAY_FIELDS,
     _HOST_TYPE2_FIELDS,
     _HOST_TYPE106_FIELDS,
     _TYPE23_HOST_FIELDS,
@@ -160,6 +163,7 @@ _KNOWN_CHILD_FIELDS: Final = frozenset().union(
     _CHILD_METER_FIELDS,
     _CHILD_COLLECTOR_FIELDS,
     _CHILD_EXPANSION_FIELDS,
+    _CHILD_BATTERY_PACK_FIELDS,
 )
 
 _NUMERIC_TYPES: Final[frozenset[str]] = frozenset({"integer", "number"})
@@ -203,6 +207,7 @@ _CHILD_EXPECTED_TYPES: Final[dict[str, str | frozenset[str]]] = {
     "name": "string", "scanName": "string", "commMode": "integer", "commState": "integer",
     "switchSta": "integer", "sysSwitch": "integer",
     "funForm": "integer", "schePhase": "integer",
+    "batSoc": _NUMERIC_TYPES,
     **dict.fromkeys(_ENERGY_NUMERIC_FIELDS, _NUMERIC_TYPES),
 }
 _EXPECTED_ENVELOPE_TYPES: Final = {"type": "integer", "body": "object"}
@@ -211,7 +216,7 @@ _EXPECTED_PAYLOAD_TYPES: Final[dict[str, str | frozenset[str]]] = {
     **dict.fromkeys(_HOST_NUMERIC_FIELDS | _ENERGY_NUMERIC_FIELDS, _NUMERIC_TYPES),
     **dict.fromkeys({"wname", "eip", "emac", "wip"}, "string"),
     **dict.fromkeys({"pv1", "pv2", "pv3", "pv4"}, "object"),
-    **dict.fromkeys({"plugs", "plug", "socket", "sockets", "cts", "ct", "collectors"}, "array"),
+    **dict.fromkeys(_TYPE101_ARRAY_KEYS, "array"),
     "tempUnit": "integer",
 }
 _EXPECTED_CHILD_TYPES: Final = _CHILD_EXPECTED_TYPES
@@ -617,6 +622,10 @@ class ProtocolDiscoveryState:
             if dev_type == 3 and sub_type in {2, 5}:
                 return _TYPE23_SMARTMETER_FIELDS, _CHILD_EXPECTED_TYPES
             return _CHILD_COMMON_FIELDS, _COMMON_EXPECTED_TYPES
+        if container == "batteryPacks":
+            if dev_type == 1:
+                return _CHILD_BATTERY_PACK_FIELDS, _CHILD_EXPECTED_TYPES
+            return _CHILD_COMMON_FIELDS, _COMMON_EXPECTED_TYPES
         if not type23 and dev_type == 1 and container in {"plug", "plugs", "socket", "sockets"}:
             return _CHILD_PLUG_FIELDS, _CHILD_EXPECTED_TYPES
         if not type23 and (dev_type == 6 or (
@@ -671,11 +680,13 @@ class ProtocolDiscoveryState:
             if dev_type is None or dev_type == 0:
                 return "payload", _TYPE23_HOST_FIELDS, _EXPECTED_PAYLOAD_TYPES
             return "child_item", _CHILD_COMMON_FIELDS, _COMMON_EXPECTED_TYPES
-        if safe_message_type in {101, 102}:
+        if safe_message_type == 101:
+            return "payload", _TYPE101_ARRAY_FIELDS, _EXPECTED_PAYLOAD_TYPES
+        if safe_message_type == 102:
             has_child_container = any(
                 isinstance(body.get(key), list) for key in _CHILD_ARRAY_KEYS
             )
-            if safe_message_type == 101 or has_child_container:
+            if has_child_container:
                 return "payload", _CHILD_ARRAY_FIELDS, _EXPECTED_PAYLOAD_TYPES
             fields, expected = ProtocolDiscoveryState._device_payload_fields(body)
             return "child_item", fields, expected
@@ -767,7 +778,8 @@ class ProtocolDiscoveryState:
                 if structure is not None:
                     structures.append(structure)
 
-        for container in _CHILD_ARRAY_KEYS:
+        containers = _TYPE101_ARRAY_KEYS if message_type == 101 else _CHILD_ARRAY_KEYS
+        for container in containers:
             items = body.get(container)
             if not isinstance(items, list):
                 continue

@@ -358,17 +358,17 @@ async def test_poll_payloads_cadence_pacing_and_message_id_reuse(commands, monke
         expected = [(25, None), (2, None)]
         if cycle in (0, 3):
             expected.append((105, None))
-        expected.extend((100, {"devType": t}) for t in (2, 3, 6))
+        expected.extend((100, {"devType": t}) for t in (2, 3, 6, 1))
         assert commands.publish.await_count == len(expected)
         for index, (kind, body) in enumerate(expected):
             assert_publish(commands, envelope(kind, body), index)
-    assert sleep.await_count == 12
+    assert sleep.await_count == 16
     assert all(call.args == (0.5,) for call in sleep.await_args_list)
     # Forced repeated RNG output is accepted: there is no correlation or dedup map.
-    assert commands.randint.call_count == 22
+    assert commands.randint.call_count == 26
 
 
-@pytest.mark.parametrize("failed_devtype", [2, 3, 6])
+@pytest.mark.parametrize("failed_devtype", [2, 3, 6, 1])
 async def test_type_100_publish_failure_isolated_per_child_category(
     commands, monkeypatch, caplog, failed_devtype
 ):
@@ -389,10 +389,10 @@ async def test_type_100_publish_failure_isolated_per_child_category(
         for call in commands.publish.await_args_list
         if (data := json.loads(call.args[2]))["type"] == 100
     ]
-    assert attempted_devtypes == [2, 3, 6]
-    for index, dev_type in enumerate((2, 3, 6), start=3):
+    assert attempted_devtypes == [2, 3, 6, 1]
+    for index, dev_type in enumerate((2, 3, 6, 1), start=3):
         assert_publish(commands, envelope(100, {"devType": dev_type}), index)
-    assert sleep.await_count == 2
+    assert sleep.await_count == 3
     assert all(call.args == (0.5,) for call in sleep.await_args_list)
     assert f"type-100 devType={failed_devtype}" in caplog.text
     assert f"synthetic devType {failed_devtype} failure" in caplog.text
@@ -421,9 +421,9 @@ async def test_type_100_poll_cancellation_propagates(commands, monkeypatch):
 
 
 @pytest.mark.parametrize("failed_type,failed_devtype,expected", [
-    (25, None, [25, 2, 105, 100, 100, 100]),
-    (2, None, [25, 2, 105, 100, 100, 100]),
-    (105, None, [25, 2, 105, 100, 100, 100]),
+    (25, None, [25, 2, 105, 100, 100, 100, 100]),
+    (2, None, [25, 2, 105, 100, 100, 100, 100]),
+    (105, None, [25, 2, 105, 100, 100, 100, 100]),
 ])
 async def test_poll_errors_are_logged_and_current_batch_boundaries_preserved(commands, monkeypatch, caplog,
                                                                            failed_type, failed_devtype, expected):
@@ -440,7 +440,7 @@ async def test_poll_errors_are_logged_and_current_batch_boundaries_preserved(com
     commands.publish.side_effect = None
     commands.publish.reset_mock()
     await commands.c._send_poll_requests()
-    assert commands.publish.await_count == 5
+    assert commands.publish.await_count == 6
 
 
 async def test_missing_host_commands_and_poll_return_without_publish(commands, caplog):

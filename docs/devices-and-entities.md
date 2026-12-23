@@ -35,7 +35,7 @@ for the recorded real-hardware paths and their evidence boundary.
 | Shelly Pro 3EM routed through Jackery | Child `devType=3`, `subType=2`. | Jackery MQTT only; no direct Shelly connection. | Same three-phase entity group as HTO907A. Read-only. | Only data relayed by Jackery is used; no Shelly RPC or direct Shelly HTTP support. | The archived capability inventory records a prior hardware test report. Automated classifier/entity path tests exist; the exact tested unit and firmware are not captured ([inventory](archive/current-capability-inventory.md)). |
 | Jackery D0 Reader (HTO910A) | Child `devType=4`, `subType=7`, routed from the `collectors` array. | MQTT. | Aggregate import/export power and communication details. Read-only; no per-phase entities. | No local HTTP polling path is implemented for this device. | A live MQTT field capture and automated path tests are recorded; a separate hardware/firmware qualification is not documented. |
 | CT meter sub-device | Usually `devType=2`; `devType=4` other than `subType=7` also follows the CT family path. Subtype affects legacy phase selection where present. | MQTT. | CT power and cumulative CT energy. Read-only. | Direction and phase fallback depend on the reported subtype and fields; this is not a universal meter model mapping. | Automated classification and entity-path tests exist; model-specific hardware coverage is not recorded. |
-| BP2500 expansion battery | Type-23 child with `devType=1`; the classifier does not require a subtype. | MQTT; optional Jackery cloud firmware polling. | Cumulative charge and discharge energy; optional cloud firmware sensor. Read-only. | No separate live power or state-of-charge entities are exposed for the expansion battery. Cloud results require the battery to be associated with the Jackery account. | Automated Type-23 discovery/entity tests exist; model-specific hardware coverage is not recorded. |
+| BP2500 expansion battery | Type-23 energy report or Type-101 `batteryPacks` reply with `devType=1`. | MQTT; optional Jackery cloud firmware polling. | Live state of charge, charging and discharging power, cumulative energy in both directions, and an optional cloud firmware sensor. Read-only. | Live sensors appear when the SolarVault reports measurements for the pack. Cloud results require the battery to be associated with the Jackery account. | Upstream verified live readings on a SolarVault 3 Pro Max with two BP2500 packs. NG has automated discovery, entity and availability tests. [csoscd PR #38](https://github.com/csoscd/ha-solarvault/pull/38) |
 | Smart Plug sub-device | Child `devType=6`. | MQTT. | Power and energy sensors plus an on/off switch. | Commands are allowed only when reported `commMode` is LAN (`1`). A successful publish is not a device execution acknowledgement. | Automated discovery, command, and LAN-mode guard tests exist; model-specific hardware coverage is not recorded. |
 | Unknown child type | Explicit unrecognized `devType`, or a payload that cannot be classified by the established rules. | MQTT payload may be received; unknown types are ignored for entity creation. | No entities or controls are created. | Unknown data is not promoted to entities automatically. | Automated unknown-type classification and discovery-rejection tests exist. |
 
@@ -259,8 +259,17 @@ meter readings.
 
 ### BP2500 expansion battery
 
+The SolarVault reports live readings and energy counters separately. An idle
+pack that omits its power readings shows 0 W. When the pack reports a disconnect
+or stops reporting live data for more than 60 seconds, its live sensors become
+unavailable until it reports again. Its cumulative energy sensors keep their
+last readings.
+
 | Entity name | Type | MQTT field | Range | Options | Meaning |
 | --- | --- | --- | --- | --- | --- |
+| State of charge | Sensor | <code>batSoc</code> | 0–100% | — | Current state of charge of this expansion battery. |
+| Charging power | Sensor | <code>inPw</code> | — | — | Current charging power of this expansion battery in W. |
+| Discharging power | Sensor | <code>outPw</code> | — | — | Current discharging power of this expansion battery in W. |
 | Charged energy | Sensor | <code>inEgy</code> | — | — | Cumulative charging energy for this expansion battery. |
 | Discharged energy | Sensor | <code>outEgy</code> | — | — | Cumulative discharging energy for this expansion battery. |
 

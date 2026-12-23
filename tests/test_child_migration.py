@@ -132,6 +132,30 @@ async def test_battery_cloud_firmware_entity_does_not_block_child_migration(hass
         assert entities.async_get(record.entity_id).unique_id == target
 
 
+async def test_community_battery_live_ids_migrate_with_energy_on_the_same_device(hass, registry_entries):
+    entry, _ = registry_entries
+    serial = "BATTERY0001"
+    device, energy_records = seed_child(hass, entry, serial=serial, family="battery")
+    entities = er.async_get(hass)
+    records = {
+        key: entities.async_get_or_create(
+            "sensor", DOMAIN, f"jackery_battery_{serial}_{key}", config_entry=entry, device_id=device.id,
+        )
+        for key in ("soc", "chargepower", "dischargepower")
+    }
+    entities.async_update_entity(records["soc"].entity_id, name="Pack SOC")
+
+    assert migrate_child_identities(hass, entry).allows(serial)
+
+    for key, record in records.items():
+        current = entities.async_get(record.entity_id)
+        assert current.unique_id == child_unique_id(HOSTS[0], serial, "battery", key)
+        assert current.device_id == device.id
+    assert entities.async_get(records["soc"].entity_id).name == "Pack SOC"
+    for record, target in energy_records:
+        assert entities.async_get(record.entity_id).unique_id == target
+
+
 @pytest.mark.parametrize("stage", ["device_first", "entity_first", "some_entities", "all_entities", "both_identifiers"])
 async def test_resume_partial_registry_states(hass, registry_entries, stage):
     entry, _ = registry_entries

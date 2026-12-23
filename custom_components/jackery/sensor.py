@@ -27,7 +27,7 @@ from .calculations.energy_flow import (
     select_grid_source,
 )
 from .cloud_firmware import CloudFirmwareMonitor
-from .coordinator_state import CoordinatorRuntimeState
+from .coordinator_state import BatteryPackSample, CoordinatorRuntimeState
 from .devices.classification import (
     CT_SUBTYPE_MAP,
     ClassificationContext,
@@ -47,6 +47,15 @@ from .diagnostics_observation import (
 from .discovery import ChildDiscoveryState, child_entity_spec
 from .entities.cloud_firmware import JackeryCloudFirmwareSensor
 from .entities.sensor_definitions import (
+    BATTERY_PACK_SENSORS,
+    FUNC_ENABLE_BITS,
+    SENSORS,
+    SMARTMETER_1P_HTTP_SENSOR_CONFIGS,
+    SMARTMETER_HTTP_SENSOR_CONFIGS,
+    SUBDEVICE_SENSORS,
+    ChildSensorConfig,
+)
+from .entities.sensor_definitions import (
     BATTERY_STATE_MAP as BATTERY_STATE_MAP,
 )
 from .entities.sensor_definitions import CT_STATUS_MAP as CT_STATUS_MAP
@@ -56,14 +65,6 @@ from .entities.sensor_definitions import (
 )
 from .entities.sensor_definitions import (
     ETHERNET_CONNECTED_MAP as ETHERNET_CONNECTED_MAP,
-)
-from .entities.sensor_definitions import (
-    FUNC_ENABLE_BITS,
-    SENSORS,
-    SMARTMETER_1P_HTTP_SENSOR_CONFIGS,
-    SMARTMETER_HTTP_SENSOR_CONFIGS,
-    SUBDEVICE_SENSORS,
-    ChildSensorConfig,
 )
 from .entities.sensor_definitions import GRID_METER_LINK_MAP as GRID_METER_LINK_MAP
 from .entities.sensor_definitions import ONGRID_STATUS_MAP as ONGRID_STATUS_MAP
@@ -83,6 +84,7 @@ from .identity import (
     sm1p_http_unique_id,
     work_mode_sensor_unique_id,
 )
+from .protocol.battery_packs import parse_battery_pack
 from .protocol.commands import (
     action_topic,
     build_full_state_request,
@@ -718,6 +720,7 @@ class JackeryDataCoordinator:
             self._handle_type23(body)
         elif decision.route is MessageRoute.TYPE_101:
             self._merge_subdevice_arrays(body)
+            self._handle_battery_packs(body)
         elif decision.route is MessageRoute.TYPE_102:
             if not self._merge_subdevice_arrays(body):
                 self._merge_subdevice_point_update(body)
@@ -748,7 +751,7 @@ class JackeryDataCoordinator:
         if is_host_message_body(body, self._device_sn) and not is_sn_only_expansion:
             self._merge_normalized_cache(body, 23)
         elif is_expansion_battery and child_sn is not None:
-            # Expansion battery (e.g. BP2500) — not in type-101.
+            # Cumulative readings have a longer cadence than Type-101 live data.
             exp_bats = self._data_cache.setdefault("expansion_batteries", {})
             if child_sn not in exp_bats:
                 exp_bats[child_sn] = {}
@@ -777,6 +780,28 @@ class JackeryDataCoordinator:
                                 time.time(),
                             )
                             break
+
+    def _handle_battery_packs(self, body: dict[str, Any]) -> None:
+        """Store validated live battery reports without touching Type-23 freshness."""
+        items = body.get("batteryPacks")
+        if not isinstance(items, list):
+            return
+        packs = self._runtime_state.battery_packs
+        updated = False
+        for item in items:
+            sn = _subdevice_sn(item)
+            if not sn or sn == "system" or not self.child_identity_allowed(sn):
+                continue
+            classification = classify_device(item, ClassificationContext.BATTERY_PACK_ARRAY)
+            if classification.family is not DeviceFamily.EXPANSION_BATTERY:
+                continue
+            report = parse_battery_pack(item)
+            if report is None or (report.disconnected and sn not in packs):
+                continue
+            packs[sn] = BatteryPackSample(report, self._last_update_time)
+            updated = True
+        if updated:
+            self._check_for_new_expansion_batteries()
 
     def _handle_type106(self, body: dict[str, Any]) -> None:
         """Apply a full-system snapshot with coordinator-owned live preference."""
@@ -1126,6 +1151,7 @@ class JackeryDataCoordinator:
         # Drop all in-memory references so the device can be re-discovered cleanly
         self._child_membership().remove(sn)
         self._subdevice_last_seen.pop(sn, None)
+        self._runtime_state.battery_packs.pop(sn, None)
         if self._cloud_firmware_monitor is not None:
             self._cloud_firmware_monitor.set_expansion_serials(
                 self._expansion_battery_sns
@@ -1228,41 +1254,57 @@ class JackeryDataCoordinator:
         if new_switch_entities and self.add_switch_entities_callback:
             self.add_switch_entities_callback(new_switch_entities)
 
+    def _register_expansion_battery(self, sn: str) -> bool:
+        """Allow both battery sources to share the same child identity."""
+        if not self.child_identity_allowed(sn):
+            return False
+        if self._child_membership().register(sn, expansion_battery=True):
+            _LOGGER.info("Discovered expansion battery: %s", sn)
+        return sn in self._expansion_battery_sns
+
     def _check_for_new_expansion_batteries(self) -> None:
-        """Create sensors for expansion batteries discovered via type-23 messages."""
-        exp_bats = self._data_cache.get("expansion_batteries")
-        if not exp_bats or not hasattr(self, "config_entry_id"):
+        """Create each sensor group once its own data source reports the pack."""
+        if not hasattr(self, "config_entry_id"):
             return
+        exp_bats = self._data_cache.get("expansion_batteries", {})
+        membership = self._child_membership()
         new_entities: list[SensorEntity] = []
-        for sn in exp_bats:
-            if sn not in self._known_plugs and self.child_identity_allowed(sn):
-                self._child_membership().register(sn, expansion_battery=True)
-                _LOGGER.info(f"Discovered expansion battery: {sn}")
-                group_config = SUBDEVICE_SENSORS.get("expansion_battery", {})
-                exp_data = exp_bats.get(sn, {})
-                for sensor_key, sensor_cfg in group_config.items():
-                    entity = JackerySubDeviceSensor(
-                        plug_sn=sn,
-                        dev_type=1,
-                        sensor_key=sensor_key,
-                        sensor_config=sensor_cfg,
-                        coordinator=self,
-                        config_entry_id=self.config_entry_id,
-                        use_expansion=True,
-                        sensor_group="expansion_battery",
-                    )
-                    # Pre-initialize value so the entity shows the correct reading immediately
-                    # when added to HA rather than briefly showing "unknown" (null in charts).
-                    pre_val = exp_data.get(sensor_cfg.get("key"))
-                    if pre_val is not None:
-                        try:
-                            entity._attr_native_value = float(pre_val) * sensor_cfg.get("scale", 1)
-                        except (TypeError, ValueError):
-                            entity._attr_available = False
-                    else:
-                        entity._attr_available = False
-                    new_entities.append(entity)
-        if self._cloud_firmware_monitor is not None:
+        for sn, exp_data in exp_bats.items():
+            if sn in membership.battery_energy_entities or not self._register_expansion_battery(sn):
+                continue
+            if not self.add_entities_callback:
+                continue
+            for sensor_key, sensor_cfg in SUBDEVICE_SENSORS["expansion_battery"].items():
+                entity = JackerySubDeviceSensor(
+                    plug_sn=sn,
+                    dev_type=1,
+                    sensor_key=sensor_key,
+                    sensor_config=sensor_cfg,
+                    coordinator=self,
+                    config_entry_id=self.config_entry_id,
+                    use_expansion=True,
+                    sensor_group="expansion_battery",
+                )
+                # Seed the entity with the first reading before adding it to HA.
+                try:
+                    entity._attr_native_value = float(exp_data.get(sensor_cfg.get("key"))) * sensor_cfg.get("scale", 1)
+                except (TypeError, ValueError):
+                    entity._attr_available = False
+                new_entities.append(entity)
+            membership.battery_energy_entities.add(sn)
+
+        for sn, sample in self._runtime_state.battery_packs.items():
+            if sn in membership.battery_live_entities or sample.report.disconnected:
+                continue
+            if not self._register_expansion_battery(sn) or not self.add_entities_callback:
+                continue
+            new_entities.extend(
+                JackeryBatteryPackSensor(sn, key, config, self)
+                for key, config in BATTERY_PACK_SENSORS.items()
+            )
+            membership.battery_live_entities.add(sn)
+
+        if self._cloud_firmware_monitor is not None and self.add_entities_callback:
             self._cloud_firmware_monitor.set_expansion_serials(
                 self._expansion_battery_sns
             )
@@ -1416,15 +1458,17 @@ class JackeryDataCoordinator:
         now = time.time()
         for sn in list(self._known_plugs):
             last_seen = self._subdevice_last_seen.get(sn, 0)
-            if last_seen == 0 and (now - self._start_time) < OFFLINE_TIMEOUT:
-                continue
+            startup_grace = last_seen == 0 and (now - self._start_time) < OFFLINE_TIMEOUT
             is_available = self._subdevice_is_available(sn, now)
             for sensor_id in self._entity_keys_for_subdevice(sn):
                 # HTTP registration keys share the child SN, but health is HTTP-owned.
                 if sensor_id.startswith("http_"):
                     continue
                 entity = self._sensors.get(sensor_id)
-                if entity is None or entity.available == is_available:
+                if isinstance(entity, JackeryBatteryPackSensor):
+                    entity.refresh(now)
+                    continue
+                if startup_grace or entity is None or entity.available == is_available:
                     continue
                 entity._attr_available = is_available
                 entity.async_write_ha_state()
@@ -1440,6 +1484,8 @@ class JackeryDataCoordinator:
         lookup = None
         # HTTP-only sensors share this registry; callbacks may unregister entities.
         for entity in list(self._sensors.values()):
+            if isinstance(entity, JackeryBatteryPackSensor):
+                continue  # Refreshed alongside child availability, using the live sample only.
             update = getattr(entity, "_update_from_coordinator", None)
             if callable(update):
                 sn = getattr(entity, "_plug_sn", None)
@@ -1563,8 +1609,8 @@ class JackeryDataCoordinator:
             except Exception as e:
                 _LOGGER.warning("Error polling full system state (type-105): %s", e)
 
-        # 3. Poll sub-devices (type-100): CTs (2), SmartMeter 3P (3), Plugs (6)
-        for dev_type in [2, 3, 6]:
+        # 3. Poll sub-devices (type-100): CTs (2), SmartMeters (3), Plugs (6), batteries (1).
+        for dev_type in (2, 3, 6, 1):
             payload_100 = build_subdevice_request(
                 message_id=random.randint(1000, 9999),
                 timestamp=ts,
@@ -2477,6 +2523,49 @@ class JackerySubDeviceSensor(SensorEntity):
                 "totalEgy": raw.get("totalEgy"),
             })
         return attrs
+
+
+class JackeryBatteryPackSensor(JackerySubDeviceSensor):
+    """Live battery measurement with its own freshness and connection state."""
+
+    def __init__(
+        self,
+        serial: str,
+        sensor_key: str,
+        config: ChildSensorConfig,
+        coordinator: JackeryDataCoordinator,
+    ) -> None:
+        super().__init__(
+            serial,
+            1,
+            sensor_key,
+            config,
+            coordinator,
+            coordinator.config_entry_id,
+            use_expansion=True,
+            sensor_group="expansion_battery",
+        )
+        self._measurement_key = config["key"]
+        self._attr_native_value = self._value_at(time.time())
+        self._attr_available = self._attr_native_value is not None
+
+    def _value_at(self, now: float) -> float | None:
+        sample = self._coordinator._runtime_state.battery_packs.get(self._plug_sn)
+        return sample.value(self._measurement_key, now, OFFLINE_TIMEOUT) if sample is not None else None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        # A newer packet may have arrived while Home Assistant added the entity.
+        self.refresh(time.time())
+
+    def refresh(self, now: float) -> None:
+        """Publish a changed live reading or a transition to unavailable."""
+        value = self._value_at(now)
+        available = value is not None
+        if self._attr_available != available or self._attr_native_value != value:
+            self._attr_native_value = value
+            self._attr_available = available
+            self.async_write_ha_state()
 
 
 class JackerySmartMeterHttpSensor(SensorEntity):

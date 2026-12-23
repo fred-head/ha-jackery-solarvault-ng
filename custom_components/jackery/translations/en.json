@@ -490,6 +490,15 @@
             "plug_energy": {
                 "name": "Smart plug energy"
             },
+            "expansion_battery_soc": {
+                "name": "State of charge"
+            },
+            "expansion_battery_charge_power": {
+                "name": "Charging power"
+            },
+            "expansion_battery_discharge_power": {
+                "name": "Discharging power"
+            },
             "expansion_battery_charge_energy": {
                 "name": "Charged energy"
             },

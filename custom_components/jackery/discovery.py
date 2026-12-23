@@ -23,6 +23,8 @@ class ChildDiscoveryState:
     known_children: set[str] = field(default_factory=set)
     expansion_batteries: set[str] = field(default_factory=set)
     missing_since: dict[str, float] = field(default_factory=dict)
+    battery_energy_entities: set[str] = field(default_factory=set)
+    battery_live_entities: set[str] = field(default_factory=set)
 
     def register(self, serial: str, *, expansion_battery: bool = False) -> bool:
         """Register a child and report whether it was newly known."""
@@ -38,6 +40,8 @@ class ChildDiscoveryState:
         self.known_children.discard(serial)
         self.expansion_batteries.discard(serial)
         self.missing_since.pop(serial, None)
+        self.battery_energy_entities.discard(serial)
+        self.battery_live_entities.discard(serial)
 
     def reconcile(
         self,

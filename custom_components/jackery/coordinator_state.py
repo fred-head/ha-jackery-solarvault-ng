@@ -6,6 +6,21 @@ from collections.abc import Iterable, Mapping, Set
 from dataclasses import dataclass, field
 from typing import Any
 
+from .protocol.battery_packs import BatteryPackReport
+
+
+@dataclass(frozen=True, slots=True)
+class BatteryPackSample:
+    """The latest accepted report and its local receipt time."""
+
+    report: BatteryPackReport
+    received_at: float
+
+    def value(self, key: str, now: float, timeout: float) -> float | None:
+        if now - self.received_at > timeout or self.report.disconnected:
+            return None
+        return self.report.values.get(key)
+
 
 @dataclass(slots=True)
 class CoordinatorRuntimeState:
@@ -23,6 +38,7 @@ class CoordinatorRuntimeState:
     ongrid_type106_seen_at: float | None = None
     energy_sources: dict[str, Any] = field(default_factory=dict)
     subdevice_last_seen: dict[str, float] = field(default_factory=dict)
+    battery_packs: dict[str, BatteryPackSample] = field(default_factory=dict)
 
     def record_host_activity(self, now: float) -> None:
         """Record one accepted MQTT envelope for the configured host topic."""

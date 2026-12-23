@@ -37,7 +37,7 @@ There is no timestamp ordering, deduplication or request/response correlation.
 | 2 | Host settings/status; body.cmd=106 is a field, not top-level 106 | Normalized shallow main merge; valid list sections replace previous lists | Normal child discovery follows; only received array members refresh child clocks | Generic types, aliases, shapes, array poisoning, 106 ordering, command readback |
 | 23 | Statistics: missing/system/actual host deviceSn means host unless a valid fallback `sn` identifies a devType=1 battery; child devType=1 means battery | Host normalized merge; expansion map retains non-null energy under the canonical `deviceSn`/`sn`; known plugs/plug/cts updated directly, including null | Creates two battery sensors; refreshes batteries or matched plug/CT children; collectors are not searched | Host-SN fix, canonical child-SN matrix, metadata guards, mixed battery discovery/null retention, child search scope |
 | 25 | Host status, also published as status request | Same generic merge as 2 | Same generic effects | Exact poll envelope plus inbound generic and metadata cases |
-| 101 | Full/partial child arrays: plug/plugs/socket/sockets, ct/cts, collectors; body.devType is a query category | Nonempty lists merge by whole SN; duplicate fields last-write wins; omission/empty lists retain existing members; missing plug/CT devType defaults to 6/2 | Discovers recognized item families; each received valid serial refreshes child last-seen. Battery arrays have no dedicated handler | Alias matrix, duplicates, mixed arrays, defaults, omission, cached commMode, classification/identity matrix |
+| 101 | Child arrays: plug/plugs/socket/sockets, ct/cts, collectors, batteryPacks. `body.devType` is a query category. | Existing child arrays merge by serial. Each valid battery row replaces that pack's live sample. Omitted or empty arrays do not erase cached readings. | Pack readings have a separate 60-second timeout. The pack's Type-23 counters keep their own availability. | Alias and identity tests, BP2500 discovery in either order, idle, disconnect, expiry and recovery. |
 | 102 | Arrays or direct deviceSn/sn child point | Any nonempty valid section wins over point path. Known point patches in place, skipping null; untouched fields remain. New point uses type/field inference | Host/system/missing or non-string point SN ignored; valid unknown child SN can advance its clock even if no classification is possible | Inference matrix, known CT/SmartMeter/plug/collector, array precedence, metadata conflicts, malformed serials |
 | 103 | Outbound plug control; no dedicated inbound acknowledgement handler | An incoming dict uses generic host merge | No correlation with a sent plug command | Generic inbound fallback and exact plug actions |
 | 105 | Outbound full-system request; no dedicated inbound handler | An incoming dict uses generic host merge | No automatic confirmation of a poll | Generic inbound fallback and exact periodic request |
@@ -68,7 +68,7 @@ item metadata; the tests deliberately exercise those scattered decisions.
 
 | Item devType / subType | Identifying fields/path | Result and entity family | Fallback / limits |
 | --- | --- | --- | --- |
-| 1 / any | Type 23 child energy, inEgy/outEgy | Expansion battery: 2 cumulative kWh sensors, ×0.01 | No battery-array/SOC/power discovery; never treat type1 as an invented plug |
+| 1 / any | Type-23 `inEgy`/`outEgy`, Type-101 `batteryPacks` with `batSoc`/`inPw`/`outPw` | Expansion battery with two cumulative kWh sensors and three live sensors | Live sensors require a valid pack measurement. Recorded BP2500 rows use subtype 0. |
 | 2 / 1,2,3,other | CT array or known/new 102; phase fields | Legacy CT: 2 power/energy sensors | Subtypes choose A/B/C; C may sum A+B; other subtype chooses total; existing energy fallback retained |
 | 4 / not 7 | CT path | Legacy CT, same 2 sensors | Not promoted to collector without subtype7 |
 | 3 / 5 | HTO907A association; lowercase phase fields | SmartMeter: 19 direct phase power/energy and comm entities | Optional existing HTTP remains separate |
@@ -92,6 +92,13 @@ The matrix tests the same child under two hosts with different classifications
 in both orders and same-host subtype changes without duplicate discovery. Existing
 PR2B registry tests prove reload reuses the physical device. Old family records
 remain under the existing retention policy; dynamic reclassification is deferred.
+
+For BP2500, `commState=0` marks the pack's live sensors unavailable. A live row
+with a valid measurement and omitted power fields supplies 0 W for the omitted
+fields. Explicit null or invalid values leave the corresponding measurement
+unavailable. The local receipt time determines the live timeout. A Type-23
+energy report does not renew the Type-101 sample. The wire fields and idle
+behavior were observed upstream. [csoscd local protocol §7.4](https://github.com/csoscd/ha-solarvault/blob/517861202d28b675f5d27aa3ddbd48a8ef5a1aea/docs/LOCAL_PROTOCOL.md#74-battery-packs-devtype1)
 
 ## Outbound action matrix
 
@@ -132,7 +139,7 @@ No command includes subtype or stale cache fields.
 | Plug on/off/toggle | 103 / 0 / deviceSn=child,devType=entity type,sysSwitch=0/1 | No local optimism; toggle uses current displayed state | Entity commMode guard; no publish on rejection |
 | Status/settings requests | 25 or 2 / 0 / null | Every batch; no cache write | 25 failure WARNING; 2 failure DEBUG; later request families still attempted |
 | Full system request | 105 / 0 / null | First production batch and every third thereafter | Failure WARNING; later child requests continue |
-| Child requests | 100 / 0 / devType=2,3,6 | In that order, 0.5s sleep after each successful publish | One failure logs WARNING and skips remaining child categories in that batch; next batch retries normally |
+| Child requests | 100 / 0 / devType=2,3,6,1 | In that order, 0.5 seconds after each successful publish | Failures are logged per category. The remaining requests are still sent. |
 
 The coordinator returns without publishing when host SN is missing (controls log
 a warning). This legacy no-op is documented, not redesigned. Setup with an explicit

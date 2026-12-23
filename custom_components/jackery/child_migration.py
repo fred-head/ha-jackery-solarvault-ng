@@ -270,6 +270,7 @@ def migrate_child_identities(
     to discovery or another entry's setup between validation and registry writes.
     """
     from .entities.sensor_definitions import (
+        BATTERY_PACK_SENSORS,
         SENSORS,
         SMARTMETER_HTTP_SENSOR_CONFIGS,
         SUBDEVICE_SENSORS,
@@ -285,6 +286,7 @@ def migrate_child_identities(
     for family, group in _FAMILIES.items():
         fields = cast(dict[str, object], SUBDEVICE_SENSORS[group])
         keys[family] = {key for raw in fields for key in (raw, raw.replace("_", ""))}
+    keys["battery"].update(key.replace("_", "") for key in BATTERY_PACK_SENSORS)
     # Recorded historical SmartMeter IDs predate the current phase-specific fields.
     keys["smartmeter"].update({"power", "energy"})
     http_keys = set(SMARTMETER_HTTP_SENSOR_CONFIGS)
