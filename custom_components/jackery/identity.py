@@ -35,6 +35,13 @@ def http_unique_id(host: str, child: str, key: str) -> str:
     return f"jackery_{host}_http_sm_{child}_{key}"
 
 
+def sm1p_http_unique_id(host: str, child: str, key: str) -> str:
+    """Keep the upstream 1P ID format while escaping ambiguous serials."""
+    if "_http_sm1p_" in host or "_http_sm1p_" in child:
+        return child_unique_id(host, child, "http_sm1p", key)
+    return f"jackery_{host}_http_sm1p_{child}_{key}"
+
+
 def parse_child_device_identifier(identifier: str) -> tuple[str, str] | None:
     """Recognize only canonical encoded identifiers, including on resumed setup."""
     parts = identifier.split(":")

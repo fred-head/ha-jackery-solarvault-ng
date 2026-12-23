@@ -44,6 +44,7 @@
                     "token": "Token",
                     "topic_prefix": "MQTT Topic Prefix",
                     "smartmeter_http_poll": "Poll SmartMeter via HTTP (voltage, current, reactive power, …)",
+                    "sm1p_http_poll": "Poll SmartMeter 1P (HTO906A) via HTTP (voltage, current, power, …)",
                     "smartmeter_poll_interval": "SmartMeter poll interval (seconds)",
                     "cloud_firmware_enabled": "Check firmware versions through the Jackery cloud",
                     "cloud_firmware_account": "Jackery account (email or phone)",
@@ -317,6 +318,15 @@
             "http_sm_power_factor_l2":   {"name": "L2 power factor"},
             "http_sm_power_factor_l3":   {"name": "L3 power factor"},
             "http_sm_frequency":         {"name": "Grid frequency"},
+            "http_sm1p_voltage": {"name": "Voltage"},
+            "http_sm1p_current": {"name": "Current"},
+            "http_sm1p_power": {"name": "Power"},
+            "http_sm1p_reactive_power": {"name": "Reactive power"},
+            "http_sm1p_apparent_power": {"name": "Apparent power"},
+            "http_sm1p_power_factor": {"name": "Power factor"},
+            "http_sm1p_frequency": {"name": "Grid frequency"},
+            "http_sm1p_energy_import": {"name": "Energy import"},
+            "http_sm1p_energy_export": {"name": "Energy export"},
             "work_mode": {
                 "name": "Work Mode",
                 "state": {

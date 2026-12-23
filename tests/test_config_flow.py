@@ -231,6 +231,19 @@ async def test_cloud_firmware_credentials_are_optional_when_disabled(hass):
     assert "cloud_firmware_region" not in entry.data
 
 
+async def test_smartmeter_1p_http_option_is_independent(hass):
+    entry, flow = await _start_options_flow(hass)
+    user_input = _options_input(flow)
+    user_input["sm1p_http_poll"] = True
+    user_input["smartmeter_http_poll"] = False
+    result = await hass.config_entries.options.async_configure(
+        flow["flow_id"], user_input=user_input
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert entry.options["sm1p_http_poll"] is True
+    assert entry.options["smartmeter_http_poll"] is False
+
+
 async def test_cloud_firmware_options_store_credentials_without_prefilling_password(hass):
     entry, flow = await _start_options_flow(hass)
     assert "cloud_firmware_password" not in flow["data_schema"]({})

@@ -50,6 +50,7 @@ class DeviceModel(StrEnum):
     """Existing subtype-derived associations used by current behavior."""
 
     HTO907A = "hto907a"
+    HTO906A = "hto906a"
     SHELLY_PRO_3EM = "shelly_pro_3em"
     HTO910A = "hto910a"
 
@@ -106,6 +107,8 @@ def classify_device(
     if dev_type == 3:
         if sub_type == 5:
             model = DeviceModel.HTO907A
+        elif sub_type == 4:
+            model = DeviceModel.HTO906A
         elif sub_type == 2:
             model = DeviceModel.SHELLY_PRO_3EM
         else:
