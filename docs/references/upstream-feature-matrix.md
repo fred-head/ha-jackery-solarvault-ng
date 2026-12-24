@@ -1,5 +1,17 @@
 # Community / Official feature matrix
 
+## Community PR #39 follow-up
+
+| Feature | Classification relative to csoscd | NG decision |
+| --- | --- | --- |
+| Cell temperature and voltage extremes, scheduled charge power, Ethernet MAC | SAME | Expose the six reported readings using local sensor definitions and translations. |
+| Custom-mode schedules and Storm Warning windows | DIFFERENT | Port the same local MQTT features. NG isolates plan freshness and uses device readback before publishing new Home Assistant state. It preserves any existing read-only Storm Warning sensor. |
+| Disable rarely used entities by default | DIFFERENT | Keep NG's existing entity defaults. |
+| Skip unchanged schedules | SAME | Port the behavior from PR #42 using confirmed list data. NG also skips confirmed unchanged Storm Warning settings. |
+
+Evidence and firmware scope are recorded in the
+[local MQTT contract](protocol-routing-commands.md#local-schedule-and-storm-warning-follow-up).
+
 ## Community PR #38 (BP2500 live readings)
 
 NG ports the Type-100 `devType=1` poll and the three per-pack measurements

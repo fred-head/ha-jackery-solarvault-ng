@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from itertools import islice
 from typing import Any, Final
 
+from .protocol.plans import TYPE_SCHEDULE, TYPE_STORM_LIST
+
 OPTION_PROTOCOL_DISCOVERY_ENABLED: Final = "protocol_discovery_enabled"
 
 DISCOVERY_VERSION: Final = 2
@@ -38,10 +40,12 @@ _STRUCTURAL_PATHS: Final = frozenset(
 )
 _SAFE_SHAPE_CHARS: Final = re.compile(r"[a-zA-Z0-9:(),]+\Z")
 
-_KNOWN_MESSAGE_TYPES: Final = frozenset({2, 23, 25, 101, 102, 106, 107, 123})
+_KNOWN_MESSAGE_TYPES: Final = frozenset({2, 23, 25, 101, 102, 106, 107, 123, TYPE_SCHEDULE, TYPE_STORM_LIST})
 _KNOWN_COMMANDS: Final = {
     2: frozenset({106, 107}),
     101: frozenset({110}),
+    TYPE_SCHEDULE: frozenset({112}),
+    TYPE_STORM_LIST: frozenset({23}),
     106: frozenset({120}),
 }
 _CHILD_ARRAY_KEYS: Final = (
@@ -90,7 +94,7 @@ _HOST_TYPE2_ACK_FIELDS: Final = _COMMON_METADATA_FIELDS | frozenset(
     {
         "socChgLimit", "socDischgLimit", "maxOutPw", "maxFeedGrid", "autoStandby",
         "isAutoStandby", "swEps", "socForceChg", "reboot", "workModel",
-        "defaultPw", "isFollowMeterPw", "offGridDown",
+        "defaultPw", "isFollowMeterPw", "offGridDown", "wps",
     }
 )
 _TYPE107_INCREMENTAL_FIELDS: Final = _COMMON_METADATA_FIELDS | frozenset(
@@ -144,6 +148,8 @@ _TYPE23_SMARTMETER_FIELDS: Final = _CHILD_COMMON_FIELDS | frozenset(
 _CHILD_ARRAY_FIELDS: Final = _COMMON_PAYLOAD_FIELDS
 _TYPE101_ARRAY_FIELDS: Final = _CHILD_ARRAY_FIELDS | {"batteryPacks"}
 _PV_ITEM_FIELDS: Final = frozenset({"pvPw", "commState"})
+_TYPE104_FIELDS: Final = _COMMON_METADATA_FIELDS | {"actionType", "taskType", "tasks"}
+_TYPE43_FIELDS: Final = _COMMON_METADATA_FIELDS | {"storm"}
 
 _KNOWN_PAYLOAD_FIELDS: Final = frozenset().union(
     _TYPE101_ARRAY_FIELDS,
@@ -156,6 +162,8 @@ _KNOWN_PAYLOAD_FIELDS: Final = frozenset().union(
     _CHILD_EXPANSION_FIELDS,
     _TYPE23_SMARTMETER_FIELDS,
     _PV_ITEM_FIELDS,
+    _TYPE104_FIELDS,
+    _TYPE43_FIELDS,
 )
 _KNOWN_CHILD_FIELDS: Final = frozenset().union(
     _CHILD_COMMON_FIELDS,
@@ -217,6 +225,8 @@ _EXPECTED_PAYLOAD_TYPES: Final[dict[str, str | frozenset[str]]] = {
     **dict.fromkeys({"wname", "eip", "emac", "wip"}, "string"),
     **dict.fromkeys({"pv1", "pv2", "pv3", "pv4"}, "object"),
     **dict.fromkeys(_TYPE101_ARRAY_KEYS, "array"),
+    **dict.fromkeys({"tasks", "storm"}, "array"),
+    **dict.fromkeys({"actionType", "taskType"}, "integer"),
     "tempUnit": "integer",
 }
 _EXPECTED_CHILD_TYPES: Final = _CHILD_EXPECTED_TYPES
@@ -690,6 +700,10 @@ class ProtocolDiscoveryState:
                 return "payload", _CHILD_ARRAY_FIELDS, _EXPECTED_PAYLOAD_TYPES
             fields, expected = ProtocolDiscoveryState._device_payload_fields(body)
             return "child_item", fields, expected
+        if safe_message_type == TYPE_SCHEDULE:
+            return "payload", _TYPE104_FIELDS, _EXPECTED_PAYLOAD_TYPES
+        if safe_message_type == TYPE_STORM_LIST:
+            return "payload", _TYPE43_FIELDS, _EXPECTED_PAYLOAD_TYPES
         if safe_message_type == 25:
             return "payload", _HOST_TYPE2_FIELDS, _EXPECTED_PAYLOAD_TYPES
         if safe_message_type == 107:

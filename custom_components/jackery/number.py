@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import DOMAIN
+from .entities.plans import JackerySchedulePower, follow_schedules
 
 if TYPE_CHECKING:
     from .sensor import JackeryDataCoordinator
@@ -50,7 +51,7 @@ NUMBERS: dict[str, NumberConfig] = {
     # socForceChg moved to switch.py (binary 0/1, not a percentage target)
     # defaultPw: fallback output power for Benutzerdefiniert mode (workModel=4).
     # Active when no time-based schedule entry is in effect.
-    # App caps at 200 W with 10 W steps. Schedule slots (cloud-only) can reach 800 W.
+    # App caps the fallback at 200 W with 10 W steps.
     "defaultPw": {
         "translation_key": "default_output_power",
         "min": 0, "max": 200, "step": 10,
@@ -89,6 +90,11 @@ async def async_setup_entry(
     if coordinator is None:
         _LOGGER.warning("Coordinator not ready for numbers")
         return
+    config_entry.async_on_unload(follow_schedules(
+        coordinator, config_entry.entry_id, "number", "power",
+        lambda plan: JackerySchedulePower(coordinator, config_entry.entry_id, plan),
+        async_add_entities,
+    ))
 
     entities = []
     for key, cfg in NUMBERS.items():

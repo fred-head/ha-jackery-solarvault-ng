@@ -75,6 +75,22 @@
         }
     },
     "entity": {
+        "binary_sensor": {
+            "schedules_active": {
+                "name": "Zeitpläne wirksam"
+            },
+            "storm_warning_running": {
+                "name": "Sturmwarnung läuft"
+            }
+        },
+        "calendar": {
+            "schedule": {
+                "name": "Zeitplan"
+            },
+            "storm_warning": {
+                "name": "Sturmwarnung"
+            }
+        },
         "select": {
             "auto_standby": {
                 "name": "Auto-Standby-Modus",
@@ -95,6 +111,9 @@
             }
         },
         "number": {
+            "schedule_power": {
+                "name": "Zeitplan {time} Leistung"
+            },
             "max_feed_in_power": {
                 "name": "Max. Leistung ins Hausnetz"
             },
@@ -112,6 +131,12 @@
             }
         },
         "switch": {
+            "storm_warning": {
+                "name": "Sturmwarnung"
+            },
+            "schedule_enabled": {
+                "name": "Zeitplan {time}"
+            },
             "auto_standby_allowed": {
                 "name": "Auto-Standby erlaubt"
             },
@@ -135,6 +160,31 @@
             }
         },
         "sensor": {
+            "max_cell_temperature": {
+                "name": "Zelltemperatur max."
+            },
+            "min_cell_temperature": {
+                "name": "Zelltemperatur min."
+            },
+            "max_cell_voltage": {
+                "name": "Zellspannung max."
+            },
+            "min_cell_voltage": {
+                "name": "Zellspannung min."
+            },
+            "ethernet_mac": {
+                "name": "Ethernet-MAC"
+            },
+            "charge_plan_power": {
+                "name": "Geplante Ladeleistung"
+            },
+            "storm_warning_active": {
+                "name": "Sturmwarnung",
+                "state": {
+                    "inactive": "Inaktiv",
+                    "active": "Aktiv"
+                }
+            },
             "cloud_firmware": {
                 "name": "Firmware"
             },
@@ -562,6 +612,185 @@
                     "ai": "KI-Modus",
                     "unknown": "Unbekannt"
                 }
+            }
+        }
+    },
+    "exceptions": {
+        "schedule_invalid_title": {
+            "message": "Der Titel ist die Leistung in Watt, z. B. 150 zum Entladen oder -400 zum Laden."
+        },
+        "schedule_invalid_power": {
+            "message": "Die Leistung darf nicht 0 sein und in beide Richtungen höchstens {max} W betragen."
+        },
+        "schedule_same_start_end": {
+            "message": "Start und Ende müssen sich unterscheiden."
+        },
+        "schedule_no_day": {
+            "message": "Mindestens einen Wochentag wählen."
+        },
+        "schedule_overlap": {
+            "message": "Die Zeiten überschneiden sich mit dem Zeitplan {other}. Das Gerät nimmt keine überschneidenden Pläne an, auch nicht an verschiedenen Tagen."
+        },
+        "schedule_too_many": {
+            "message": "Das Gerät fasst höchstens {max} Zeitpläne."
+        },
+        "schedule_invalid_id": {
+            "message": "Die ID darf höchstens {max} ASCII-Zeichen haben."
+        },
+        "schedule_unknown_id": {
+            "message": "Es gibt keinen Zeitplan mit der ID {id}."
+        },
+        "schedule_incomplete": {
+            "message": "Ein neuer Zeitplan braucht Start, Ende und Leistung."
+        },
+        "schedule_not_supported": {
+            "message": "Das Gerät hat die Zeitplan-Abfrage nicht beantwortet."
+        },
+        "schedule_repeat_required": {
+            "message": "Zeitpläne wiederholen sich immer: bitte täglich oder wöchentlich wählen."
+        },
+        "schedule_repeat_unsupported": {
+            "message": "Möglich ist nur eine tägliche oder wöchentliche Wiederholung ohne Enddatum."
+        },
+        "schedule_only_series": {
+            "message": "Ein einzelner Tag lässt sich nicht ändern oder löschen, bitte alle zukünftigen Termine wählen."
+        },
+        "schedule_times": {
+            "message": "Ein Zeitplan braucht eine Start- und eine Endzeit mit weniger als 24 Stunden Abstand."
+        },
+        "storm_invalid_id": {
+            "message": "Die ID darf höchstens {max} ASCII-Zeichen haben."
+        },
+        "storm_end_before_start": {
+            "message": "Das Ende muss nach dem Beginn liegen."
+        },
+        "storm_end_in_past": {
+            "message": "Das Ende liegt in der Vergangenheit."
+        },
+        "storm_too_many": {
+            "message": "Das Gerät nimmt höchstens {max} Sturmwarnungen an."
+        },
+        "storm_unknown_id": {
+            "message": "Es gibt keine Sturmwarnung mit der ID {id}."
+        },
+        "storm_not_supported": {
+            "message": "Das Gerät hat die Sturmwarnungs-Abfrage nicht beantwortet."
+        },
+        "storm_only_single_events": {
+            "message": "Sturmwarnungen haben Beginn und Ende mit Uhrzeit; ganztägige und wiederkehrende Termine sind nicht möglich."
+        },
+        "plan_select_device": {
+            "message": "Wähle für diese Aktion ein geladenes Jackery-Gerät aus."
+        },
+        "plan_device_unavailable": {
+            "message": "Das Jackery-Gerät ist nicht verfügbar."
+        },
+        "plan_not_confirmed": {
+            "message": "Der SolarVault hat die Änderung nicht bestätigt. Prüfe vor einem erneuten Versuch die aktuellen Geräteeinstellungen."
+        },
+        "schedule_custom_required": {
+            "message": "Wechsle zum Modus Benutzerdefiniert, um dieses Steuerelement zu verwenden."
+        },
+        "storm_invalid_timestamp": {
+            "message": "Gib ein gültiges Start- und Enddatum ein."
+        }
+    },
+    "services": {
+        "set_schedule": {
+            "name": "Zeitplan setzen",
+            "description": "Legt einen Zeitplan des benutzerdefinierten Modus an oder ändert den mit der angegebenen ID.",
+            "fields": {
+                "power": {
+                    "name": "Leistung",
+                    "description": "Positiv entlädt ins Hausnetz, negativ lädt aus dem Netz."
+                },
+                "start": {
+                    "name": "Start",
+                    "description": "Uhrzeit."
+                },
+                "end": {
+                    "name": "Ende",
+                    "description": "Uhrzeit."
+                },
+                "days": {
+                    "name": "Wochentage",
+                    "description": "Bei einem neuen Plan ohne Angabe alle Tage."
+                },
+                "enabled": {
+                    "name": "Aktiv",
+                    "description": "Ob der Plan ausgeführt wird."
+                },
+                "id": {
+                    "name": "ID",
+                    "description": "Ändert diesen Plan; leer lassen, um einen anzulegen."
+                },
+                "config_entry_id": {
+                    "name": "SolarVault",
+                    "description": "Nur bei mehreren Geräten nötig."
+                }
+            }
+        },
+        "delete_schedule": {
+            "name": "Zeitplan löschen",
+            "description": "Löscht einen Zeitplan des benutzerdefinierten Modus.",
+            "fields": {
+                "id": {
+                    "name": "ID",
+                    "description": "ID des Zeitplans."
+                },
+                "config_entry_id": {
+                    "name": "SolarVault",
+                    "description": "Nur bei mehreren Geräten nötig."
+                }
+            }
+        },
+        "set_storm_warning": {
+            "name": "Sturmwarnung setzen",
+            "description": "Legt ein Ladefenster an oder ändert das mit derselben ID. Schaltet den Schalter Sturmwarnung ein.",
+            "fields": {
+                "start": {
+                    "name": "Beginn",
+                    "description": "Beginn des Fensters."
+                },
+                "end": {
+                    "name": "Ende",
+                    "description": "Ende des Fensters."
+                },
+                "id": {
+                    "name": "ID",
+                    "description": "Name des Fensters, höchstens 23 Zeichen. Dieselbe ID ändert das vorhandene Fenster."
+                },
+                "config_entry_id": {
+                    "name": "SolarVault",
+                    "description": "Nur bei mehreren SolarVaults nötig."
+                }
+            }
+        },
+        "delete_storm_warning": {
+            "name": "Sturmwarnung löschen",
+            "description": "Entfernt ein Ladefenster; ein laufendes endet sofort.",
+            "fields": {
+                "id": {
+                    "name": "ID",
+                    "description": "Name des Fensters, höchstens 23 Zeichen. Dieselbe ID ändert das vorhandene Fenster."
+                },
+                "config_entry_id": {
+                    "name": "SolarVault",
+                    "description": "Nur bei mehreren SolarVaults nötig."
+                }
+            }
+        }
+    },
+    "selector": {
+        "weekdays": {
+            "options": {
+                "mon": "Montag",
+                "tue": "Dienstag",
+                "wed": "Mittwoch",
+                "thu": "Donnerstag",
+                "fri": "Freitag",
+                "sat": "Samstag",
+                "sun": "Sonntag"
             }
         }
     },

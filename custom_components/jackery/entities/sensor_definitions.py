@@ -71,6 +71,8 @@ class MainSensorConfig(TypedDict):
     state_class: SensorStateClass | None
     entity_registry_enabled_default: NotRequired[bool]
     scale: NotRequired[float]
+    precision: NotRequired[int]
+    require_numeric: NotRequired[bool]
     options: NotRequired[list[str]]
     value_map: NotRequired[dict[int, str]]
 
@@ -91,6 +93,67 @@ class ChildSensorConfig(TypedDict, total=False):
 
 # 传感器配置
 SENSORS: dict[str, MainSensorConfig] = {
+    "max_cell_temperature": {
+        "json_key": "maxCellTemp",
+        "name": "Max Cell Temperature",
+        "unit": UnitOfTemperature.CELSIUS,
+        "icon": "mdi:thermometer-chevron-up",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "scale": 0.1,
+        "precision": 1,
+        "require_numeric": True,
+    },
+    "min_cell_temperature": {
+        "json_key": "minCellTemp",
+        "name": "Min Cell Temperature",
+        "unit": UnitOfTemperature.CELSIUS,
+        "icon": "mdi:thermometer-chevron-down",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "scale": 0.1,
+        "precision": 1,
+        "require_numeric": True,
+    },
+    "max_cell_voltage": {
+        "json_key": "maxCellVolt",
+        "name": "Max Cell Voltage",
+        "unit": UnitOfElectricPotential.VOLT,
+        "icon": "mdi:flash-triangle",
+        "device_class": SensorDeviceClass.VOLTAGE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "scale": 0.0001,
+        "precision": 3,
+        "require_numeric": True,
+    },
+    "min_cell_voltage": {
+        "json_key": "minCellVolt",
+        "name": "Min Cell Voltage",
+        "unit": UnitOfElectricPotential.VOLT,
+        "icon": "mdi:flash-triangle-outline",
+        "device_class": SensorDeviceClass.VOLTAGE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "scale": 0.0001,
+        "precision": 3,
+        "require_numeric": True,
+    },
+    "ethernet_mac": {
+        "json_key": "emac",
+        "name": "Ethernet MAC",
+        "unit": None,
+        "icon": "mdi:ethernet",
+        "device_class": None,
+        "state_class": None,
+    },
+    "charge_plan_power": {
+        "json_key": "chargePlanPw",
+        "name": "Scheduled Charge Power",
+        "unit": UnitOfPower.WATT,
+        "icon": "mdi:calendar-arrow-right",
+        "device_class": SensorDeviceClass.POWER,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "require_numeric": True,
+    },
     # 电池相关
     "battery_soc": {
         "json_key": "batSoc",
