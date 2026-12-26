@@ -127,17 +127,20 @@ behavior were observed upstream. [csoscd local protocol §7.4](https://github.co
 ## Outbound action matrix
 
 The current Phase 2 extraction moves the exact construction described below to
-`protocol.commands`. Its six pure builders cover main control, child control,
-status, settings, full-state and child-category requests; `action_topic` builds
+`protocol.commands`. Its seven pure builders cover main control, off-grid
+auto-shutdown control, child control, status, settings, full-state and
+child-category requests; `action_topic` builds
 the existing host action path. They accept explicit timestamps/message IDs and
-return ordinary dictionaries. The coordinator retains JSON serialization,
-publication, QoS/retain, generation of runtime values, error handling, poll
-order/cadence/sleeps and optimistic cache changes. No acknowledgement, retry,
-correlation or command-manager behavior was introduced.
+return ordinary dictionaries. The coordinator retains generation of runtime
+values, error handling, poll order/cadence/sleeps and existing cache behavior.
+`transport.mqtt` owns JSON serialization and
+publication with the established QoS/retain settings. No acknowledgement,
+retry, correlation or command-manager behavior was introduced.
 
-There are six production `ha_mqtt.async_publish` sites, all in `sensor.py`: main
-control, child control and four request sites in `_send_poll_requests`. No other
-action publisher was found by repository-wide search. All publish to
+There are seven production action-publish paths orchestrated by `sensor.py`: main
+control, off-grid auto-shutdown control, child control and four request sites in
+`_send_poll_requests`. They all use the MQTT transport. No other action publisher
+was found by repository-wide search. All publish to
 `{prefix}/device/{host}/action`, QoS 0, retain false, using JSON strings.
 The host serial is in the topic, not an added body field.
 
@@ -153,7 +156,9 @@ No command includes subtype or stale cache fields.
 | Caller / control | Type / eventId / body | Values and immediate state | Rejection / execution evidence |
 | --- | --- | --- | --- |
 | isAutoStandby, swEps main switches | 1 / 3 / cmd=5,rc=1,field=0 or 1 | No optimistic UI/cache write | MQTT errors propagate; telemetry determines state |
-| offGridDown, socForceChg switches | Same main envelope | UI/cache updated before publish; force charge remains binary | Errors propagate but optimistic value remains until telemetry; no acknowledgement tracked |
+| offGridDown switch | 108 / 0 / cmd=121,offGridDown=0 or 1 | No optimistic UI/cache write; skips a write matching the last reported value | Static SVNG-032 BEMS 1.6.0 route; MQTT failure propagates; no live acceptance or persistence confirmation |
+| offGridTime select | 108 / 0 / cmd=121,offGridTime=120/480/720/1440 | Four translated options; no optimistic UI/cache write; skips a write matching the reported value and briefly suppresses duplicate pending publishes | Static SVNG-032 BEMS 1.6.0 route; MQTT failure propagates; no live acceptance or persistence confirmation |
+| socForceChg switch | Same type-1 main envelope | UI/cache updated before publish; remains binary | Errors propagate but optimistic value remains until telemetry; no acknowledgement tracked |
 | isFollowMeterPw switch | Same main envelope | Optimistic; availability depends on workMode=4 | Existing availability gate, no additional direct-method command guard |
 | socChgLimit, socDischgLimit numbers | 1 / 3 / cmd=5,rc=1,field=int(value) | Defaults 50–100 / 5–49, step1; dynamic device bounds; non-optimistic | HA service rejects outside current range |
 | defaultPw, maxOutPw, maxFeedGrid numbers | Same main envelope | 0–200 / 0–2500 / 0–2500 W, step10; optimistic raw UI value, int cache/payload | Direct setter truncates toward zero; does not clamp or enforce step. HA service range check tested, including fractional input |

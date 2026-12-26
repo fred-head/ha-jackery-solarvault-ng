@@ -161,7 +161,6 @@ async def test_optimistic_controls_and_device_reports(hass, add_host, state_even
     c = coordinator_for(hass, entry)
     await discover(hass, c, 5)
     operations = (
-        ("switch", "turn_on", "offGridDown", {}, 0, 1, "off", "on"),
         ("select", "select_option", "workModel", {"option": "custom"}, 2, 4, "self_consumption", "custom"),
         ("number", "set_value", "maxOutPw", {"value": 500}, 700, 500, "700.0", "500.0"),
     )

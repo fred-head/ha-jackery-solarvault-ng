@@ -108,6 +108,15 @@
                     "tariff": "Tariff Mode",
                     "ai": "AI Mode"
                 }
+            },
+            "off_grid_auto_shutdown_timer": {
+                "name": "Off-grid Auto Shutdown Timer",
+                "state": {
+                    "two_hours": "2 hours",
+                    "eight_hours": "8 hours",
+                    "twelve_hours": "12 hours",
+                    "twenty_four_hours": "24 hours"
+                }
             }
         },
         "number": {
@@ -143,8 +152,8 @@
             "eps_switch": {
                 "name": "Backup power switch"
             },
-            "off_grid_fallback": {
-                "name": "Grid outage fallback"
+            "off_grid_auto_shutdown": {
+                "name": "Off-grid Auto Shutdown"
             },
             "follow_meter_power": {
                 "name": "Follow meter"
@@ -458,7 +467,7 @@
                 "name": "System input power limit"
             },
             "off_grid_time": {
-                "name": "Grid outage switchover time (s)"
+                "name": "Reported off-grid shutdown duration (s)"
             },
             "max_feed_grid_power": {
                 "name": "Public-grid export limit"

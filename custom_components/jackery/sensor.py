@@ -91,6 +91,7 @@ from .protocol.commands import (
     action_topic,
     build_full_state_request,
     build_main_control,
+    build_off_grid_auto_shutdown_control,
     build_plan_request,
     build_settings_request,
     build_status_request,
@@ -1424,6 +1425,27 @@ class JackeryDataCoordinator:
             params=params,
         )
 
+        await self._mqtt_transport.async_publish(topic, payload)
+
+    async def async_control_off_grid_auto_shutdown(self, field: str, value: int) -> None:
+        """Send one off-grid auto-shutdown setting through type 108/cmd 121.
+
+        The envelope is statically derived from BEMS 1.6.0 evidence in
+        SVNG-032. Runtime command acceptance and device read-back remain
+        unverified on hardware.
+        """
+        if not self._device_sn:
+            _LOGGER.warning("Cannot control off-grid auto shutdown: device SN not discovered")
+            return
+
+        topic = action_topic(self._topic_root, self._device_sn)
+        payload = build_off_grid_auto_shutdown_control(
+            message_id=random.randint(1000, 9999),
+            timestamp=int(time.time()),
+            token=self._token,
+            field=field,
+            value=value,
+        )
         await self._mqtt_transport.async_publish(topic, payload)
 
     async def _async_publish_plan(self, msg_type: int, body: dict[str, Any]) -> None:

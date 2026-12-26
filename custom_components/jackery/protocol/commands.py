@@ -56,6 +56,39 @@ def build_main_control(
     return payload
 
 
+def build_off_grid_auto_shutdown_control(
+    *,
+    message_id: int,
+    timestamp: int,
+    token: str | None,
+    field: str,
+    value: int,
+) -> dict[str, Any]:
+    """Build the statically identified type-108 / body-cmd-121 control.
+
+    SVNG-032 identifies this BEMS handler for the ``offGridDown`` and
+    ``offGridTime`` setters. This is separate from the generic type-1/cmd-5
+    controls used by other main-device entities.
+    """
+    allowed_values = {
+        "offGridDown": {0, 1},
+        "offGridTime": {120, 480, 720, 1440},
+    }
+    if field not in allowed_values or type(value) is not int or value not in allowed_values[field]:
+        raise ValueError(f"Unsupported off-grid auto-shutdown control: {field}={value!r}")
+
+    payload: dict[str, Any] = {
+        "type": 108,
+        "eventId": 0,
+        "messageId": message_id,
+        "ts": timestamp,
+        "body": {"cmd": 121, field: value},
+    }
+    if token:
+        payload["token"] = token
+    return payload
+
+
 def build_subdevice_switch(
     *,
     message_id: int,

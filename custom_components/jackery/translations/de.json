@@ -108,6 +108,15 @@
                     "tariff": "Tarifmodus",
                     "ai": "KI-Modus"
                 }
+            },
+            "off_grid_auto_shutdown_timer": {
+                "name": "Auto-Aus Insel Timer",
+                "state": {
+                    "two_hours": "2 Stunden",
+                    "eight_hours": "8 Stunden",
+                    "twelve_hours": "12 Stunden",
+                    "twenty_four_hours": "24 Stunden"
+                }
             }
         },
         "number": {
@@ -143,8 +152,8 @@
             "eps_switch": {
                 "name": "Notstromschalter"
             },
-            "off_grid_fallback": {
-                "name": "Netzausfall-Fallback"
+            "off_grid_auto_shutdown": {
+                "name": "Auto-Aus Insel"
             },
             "follow_meter_power": {
                 "name": "Zähler folgen"
@@ -458,7 +467,7 @@
                 "name": "System-Eingangsleistungsgrenze"
             },
             "off_grid_time": {
-                "name": "Netzausfall-Umschaltzeit (s)"
+                "name": "Gemeldete Dauer der Auto-Aus-Abschaltung (s)"
             },
             "max_feed_grid_power": {
                 "name": "Einspeiselimit ins öffentliche Netz"

@@ -840,11 +840,14 @@ SENSORS: dict[str, MainSensorConfig] = {
     },
     "off_grid_time": {
         "json_key": "offGridTime",
-        "name": "Off-Grid Switch Time",
+        "name": "Reported Off-Grid Shutdown Duration",
         "unit": UnitOfTime.SECONDS,
         "icon": "mdi:timer-outline",
         "device_class": None,
         "state_class": None,
+        # SVNG-032 finds that status reports whole minutes. Keep this existing
+        # entity's seconds unit and identity while correcting its displayed value.
+        "scale": 60,
     },
     # maxFeedGrid (type-106): enforced system-level grid feed-in cap. Read-back sensor for
     # the value reported by the device. Writable via Number entity in number.py (Issue #11).

@@ -11,6 +11,20 @@ Changes in **Unreleased** are planned for a future release.
 
 ### Added
 
+- Add the Auto-Aus Insel Timer with the four Jackery app choices and a
+  selector that follows the device-reported `offGridTime` state.
+
+### Changed
+
+- Rename `offGridDown` from the misleading grid-outage fallback label to
+  Auto-Aus Insel and use the statically identified type-108/cmd-121 path for
+  both off-grid shutdown settings. Correct the reported timer sensor to
+  seconds based on the firmware's minute-valued status field.
+
+## [3.2.0-rc.1] - 2026-12-25
+
+### Added
+
 - Show live state of charge, charging power and discharging power for each
   BP2500 expansion battery that responds to the local MQTT battery poll.
   Thanks to csoscd for the original implementation. [Upstream PR #38](https://github.com/csoscd/ha-solarvault/pull/38)
