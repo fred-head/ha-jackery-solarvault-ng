@@ -1,5 +1,6 @@
 """Jackery Number Platform."""
 import logging
+import math
 from typing import TYPE_CHECKING, NotRequired, TypedDict
 
 from homeassistant.components.number import NumberEntity, NumberMode
@@ -60,9 +61,11 @@ NUMBERS: dict[str, NumberConfig] = {
     # maxOutPw: maximum OnGrid AC output power (house bus limit).
     # The HA number entity is a slider from 0–2500 W in 10 W steps. A live MQTT
     # test (2026-08-06) confirmed the device accepts and enforces intermediate values.
+    # Use the device-reported inverter limit when available; retain 2500 W as fallback.
     "maxOutPw": {
         "translation_key": "max_feed_in_power",
         "min": 0, "max": 2500, "step": 10,
+        "max_key": "maxInvStdPw",
         "unit": UnitOfPower.WATT, "optimistic": True,
     },
     # maxFeedGrid: public grid export cap — limits how much power the SolarVault
@@ -183,12 +186,19 @@ class JackeryMainNumber(NumberEntity):
 
         max_key = cfg.get("max_key")
         if max_key and max_key in data:
+            raw_max = data[max_key]
             try:
-                new_max = float(data[max_key])
+                if isinstance(raw_max, bool):
+                    raise ValueError("boolean is not a number bound")
+                new_max = float(raw_max)
             except (TypeError, ValueError, OverflowError):
                 pass
             else:
-                if new_max != self._attr_native_max_value:
+                if (
+                    math.isfinite(new_max)
+                    and new_max > self._attr_native_min_value
+                    and new_max != self._attr_native_max_value
+                ):
                     self._attr_native_max_value = new_max
                     changed = True
 

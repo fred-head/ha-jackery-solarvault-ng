@@ -13,6 +13,12 @@ Changes in **Unreleased** are planned for a future release.
   inherit the cached offline state, and an explicit online report restores
   freshness. [Upstream PR #43](https://github.com/csoscd/ha-solarvault/pull/43)
 
+### Changed
+
+- The `maxOutPw` number uses the reported `maxInvStdPw` as its upper limit when
+  available, with 2500 W as the initial fallback until a valid limit arrives.
+  [Upstream PR #43](https://github.com/csoscd/ha-solarvault/pull/43)
+
 ## [3.2.0-rc.1] - 2026-12-25
 
 ### Added

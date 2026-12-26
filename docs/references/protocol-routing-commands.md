@@ -161,7 +161,7 @@ No command includes subtype or stale cache fields.
 | socForceChg switch | Same type-1 main envelope | UI/cache updated before publish; remains binary | Errors propagate but optimistic value remains until telemetry; no acknowledgement tracked |
 | isFollowMeterPw switch | Same main envelope | Optimistic; availability depends on workMode=4 | Existing availability gate, no additional direct-method command guard |
 | socChgLimit, socDischgLimit numbers | 1 / 3 / cmd=5,rc=1,field=int(value) | Defaults 50–100 / 5–49, step1; dynamic device bounds; non-optimistic | HA service rejects outside current range |
-| defaultPw, maxOutPw, maxFeedGrid numbers | Same main envelope | 0–200 / 0–2500 / 0–2500 W, step10; optimistic raw UI value, int cache/payload | Direct setter truncates toward zero; does not clamp or enforce step. HA service range check tested, including fractional input |
+| defaultPw, maxOutPw, maxFeedGrid numbers | Same main envelope | 0–200 / 0–2500 / 0–2500 W, step10; `maxOutPw` upper bound follows `maxInvStdPw` when reported, otherwise 2500 W; optimistic raw UI value, int cache/payload | Direct setter truncates toward zero; does not clamp or enforce step. HA service range check tested, including fractional input |
 | autoStandby select | 1 / 3 / cmd=5,rc=1,autoStandby=0/1/2 | invalid/standby/on; optimistic UI/cache | Unsupported option returns without publish or state mutation |
 | workModel select | Same main envelope, workModel=2/4/7/8 | self_consumption/custom/tariff/ai; optimistic UI plus both workModel/workMode cache aliases | Unsupported option no-op; subsequent canonical/aliased telemetry wins |
 | Reboot button | 1 / 3 / cmd=5,rc=1,reboot=1 | No cache write | Publish error propagates; no reboot execution confirmation |

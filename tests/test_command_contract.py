@@ -329,6 +329,17 @@ async def test_device_reported_number_bounds(commands, field, min_key, max_key):
         assert_publish(commands, envelope(1, {"cmd": 5, "rc": 1, field: value}))
 
 
+async def test_max_out_power_uses_device_reported_inverter_limit(commands):
+    e = entity_for(commands, "maxOutPw")
+    receive(commands.c, 2, {"maxInvStdPw": 1200, "maxOutPw": 1200})
+
+    assert e.native_max_value == 1200
+    assert e.native_value == 1200
+
+    await e.async_set_native_value(1200)
+    assert_publish(commands, envelope(1, {"cmd": 5, "rc": 1, "maxOutPw": 1200}))
+
+
 @pytest.mark.parametrize("field", ["autoStandby", "workModel"])
 async def test_invalid_select_no_publish_or_optimistic_write(commands, field):
     e = entity_for(commands, field)
