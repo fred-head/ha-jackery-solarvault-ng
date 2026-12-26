@@ -147,7 +147,11 @@ async def test_two_hosts_all_platforms_and_reload_isolation(hass, setup_hosts, o
         entities = er.async_entries_for_config_entry(ent_reg, entry.entry_id)
         assert {e.domain for e in entities} == {"sensor", "switch", "number", "select", "button"}
         assert all(e.device_id == main.id for e in entities)
-        expected = {f"jackery_{host}_{key}" for key, config in SENSORS.items() if config.get("json_key") is not None}
+        expected = {
+            f"jackery_{host}_{key}"
+            for key, config in SENSORS.items()
+            if config.get("json_key") is not None or config.get("type106_field") is not None
+        }
         expected |= {f"jackery_{host}_number_{key}" for key in NUMBERS}
         expected |= {f"jackery_{host}_switch_{key}" for key in ["isAutoStandby", "swEps", "offGridDown", "socForceChg", "isFollowMeterPw"]}
         expected |= {f"jackery_{host}_{key}" for key in ["auto_standby_select", "work_mode_select", "reboot"]}
