@@ -96,15 +96,31 @@ they are not used to invent one. Later 2/107 (and ordinary 25 host status) wins
 immediately. Host 23 has the same accepted-cache semantics. Unknown generic
 routes continue to merge but do not establish a known-live preference.
 
+### Total battery power entities
+
+The calculated total charge/discharge pair continues to use the whole-system
+energy-flow balance and keeps its existing entity IDs. The additional
+disabled-by-default measured pair reads the Type-106 `batInPw`/`batOutPw`
+samples retained separately by the coordinator, so later Type-2 cache values do
+not replace these readings. The Type-106 sample must be finite and no older
+than 60 seconds; otherwise the entity is unavailable until another valid
+sample arrives. The upstream capture supporting the total-stack interpretation
+was on an SV3 Pro Max with two BP2500 packs; it does not establish accuracy for
+every model or firmware.
+
 ## Grid and solar source policy
 
 Select the first usable, non-expired CT/SmartMeter in array order, then the first
 usable, non-expired collector, then existing host system candidates. Serialled
 children use the existing child last-seen timeout (available through 60s).
 Serial-less generic measurements retain their historical acceptance; their
-age is unknown. Do not infer offline status from unverified commState values.
-Recovery returns to the preferred meter, including a reported zero. Keep raw
-arrays when a source is skipped.
+age is unknown. A child row reporting `commState=0` does not refresh child
+last-seen; this includes the plug and SmartMeter cases in [upstream PR #43](https://github.com/csoscd/ha-solarvault/pull/43).
+A partial row with missing or null `commState` inherits a cached offline state;
+an explicit `commState=1` resumes freshness. This controls child availability
+and source age, while source selection still uses the established measurement
+rules. Recovery returns to the preferred meter, including a reported zero.
+Keep raw arrays when a source is skipped.
 Selection is reevaluated on received MQTT messages and the existing polling
 timer (normally every 10 seconds), without new tasks/subscriptions. Between
 messages, only changed grid/home derived entities are updated. With no usable

@@ -207,10 +207,16 @@
                 "name": "Main battery discharging power"
             },
             "total_battery_charge_power": {
-                "name": "Total battery charging power"
+                "name": "Total battery charging power (calculated)"
             },
             "total_battery_discharge_power": {
                 "name": "Total battery discharging power (calculated)"
+            },
+            "battery_charge_power_measured": {
+                "name": "Total battery charging power (measured, Type 106)"
+            },
+            "battery_discharge_power_measured": {
+                "name": "Total battery discharging power (measured, Type 106)"
             },
             "battery_temperature": {
                 "name": "Battery temperature"

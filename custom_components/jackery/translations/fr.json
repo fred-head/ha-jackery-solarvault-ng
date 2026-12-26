@@ -207,10 +207,16 @@
                 "name": "Puissance de décharge de la batterie principale"
             },
             "total_battery_charge_power": {
-                "name": "Puissance totale de charge de la batterie"
+                "name": "Puissance totale de charge de la batterie (calculée)"
             },
             "total_battery_discharge_power": {
                 "name": "Puissance totale de décharge de la batterie (calculée)"
+            },
+            "battery_charge_power_measured": {
+                "name": "Puissance totale de charge de la batterie (mesurée, Type 106)"
+            },
+            "battery_discharge_power_measured": {
+                "name": "Puissance totale de décharge de la batterie (mesurée, Type 106)"
             },
             "battery_temperature": {
                 "name": "Température de la batterie"

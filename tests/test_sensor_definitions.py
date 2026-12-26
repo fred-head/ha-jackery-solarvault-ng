@@ -17,7 +17,7 @@ def test_sensor_definition_exports_remain_compatible() -> None:
 
 def test_sensor_definition_group_shape() -> None:
     """Protect the complete declarative entity counts and group boundaries."""
-    assert len(sensor_definitions.SENSORS) == 82
+    assert len(sensor_definitions.SENSORS) == 84
     assert {
         group: len(configs)
         for group, configs in sensor_definitions.SUBDEVICE_SENSORS.items()

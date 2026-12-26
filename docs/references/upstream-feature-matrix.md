@@ -1,5 +1,15 @@
 # Community / Official feature matrix
 
+## Community PR #43 (v2.10.0)
+
+| Feature | Classification relative to csoscd | NG decision |
+| --- | --- | --- |
+| Measured total battery charge/discharge sensors from Type 106 | COMMUNITY_ONLY | Ported as additional disabled-by-default entities sourced directly from Type-106 `batInPw`/`batOutPw`; calculated totals remain in place and are labelled calculated. Samples expire after 60 seconds. Upstream's 24-hour SV3 Pro Max capture with two BP2500 packs found the total within 50 W in 235 of 244 samples under load. |
+| Dynamic `maxOutPw` upper bound | COMMUNITY_ONLY | Ported: use `maxInvStdPw` when it is a finite positive report; begin at the 2500 W fallback and retain the last valid bound when reports are missing or invalid. Upstream reports 1200 W for SV3 Pro and 2500 W for Pro Max, but says the Pro limit is not yet tested on real hardware. |
+| Child freshness for `commState=0` | COMMUNITY_ONLY | Ported: offline rows do not refresh last-seen; partial rows inherit cached offline status, and an online report resumes freshness. This affects availability/source age, not measurement precedence. |
+
+See [csoscd PR #43](https://github.com/csoscd/ha-solarvault/pull/43).
+
 ## Community PR #39 follow-up
 
 | Feature | Classification relative to csoscd | NG decision |

@@ -64,6 +64,7 @@ class MainSensorConfig(TypedDict):
     """Repository-owned main sensor metadata, checked at its declaration."""
 
     json_key: str | None
+    type106_field: NotRequired[str]
     name: str
     unit: str | None
     icon: str
@@ -194,6 +195,26 @@ SENSORS: dict[str, MainSensorConfig] = {
         "icon": "mdi:battery-minus",
         "device_class": SensorDeviceClass.POWER,
         "state_class": SensorStateClass.MEASUREMENT,
+    },
+    "battery_charge_power_measured": {
+        "json_key": None,
+        "type106_field": "batInPw",
+        "name": "Total Battery Charge Power (measured, Type 106)",
+        "unit": UnitOfPower.WATT,
+        "icon": "mdi:battery-charging",
+        "device_class": SensorDeviceClass.POWER,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "entity_registry_enabled_default": False,
+    },
+    "battery_discharge_power_measured": {
+        "json_key": None,
+        "type106_field": "batOutPw",
+        "name": "Total Battery Discharge Power (measured, Type 106)",
+        "unit": UnitOfPower.WATT,
+        "icon": "mdi:battery-minus",
+        "device_class": SensorDeviceClass.POWER,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "entity_registry_enabled_default": False,
     },
     "battery_temperature": {
         "json_key": "cellTemp",

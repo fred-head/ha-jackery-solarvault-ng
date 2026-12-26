@@ -358,13 +358,15 @@ async def test_child_statistics_refresh_only_matching_child(runtime, case):
     assert not sibling.available
 
 
-async def test_metadata_only_child_message_preserves_existing_activity_policy(runtime):
+async def test_offline_metadata_only_child_message_does_not_refresh_freshness(runtime):
     child, item = await add_child(runtime, CHILD_CASES[2], "CHILD")
     receive(runtime.coordinator, {"cts": [item]}, code=101)
+    last_seen = runtime.coordinator._subdevice_last_seen["CHILD"]
     runtime.clock.now += OFFLINE_TIMEOUT + 1
     receive(runtime.coordinator, {"deviceSn": "CHILD", "commMode": 2, "commState": 0}, code=102)
-    assert child.available
-    assert child.native_value == 100  # Measurement age is not tracked individually.
+    assert runtime.coordinator._subdevice_last_seen["CHILD"] == last_seen
+    assert not child.available
+    assert child.native_value == 100  # Keep the last reading while marking it unavailable.
 
 
 async def test_mqtt_timeouts_do_not_invalidate_healthy_http(runtime, mqtt_tick):

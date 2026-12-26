@@ -1,6 +1,8 @@
 """Tests for v2.3.0 changes: SOC bounds, dynamic min/max, plug helpers."""
 from __future__ import annotations
 
+import pytest
+
 from custom_components.jackery.number import NUMBERS
 from custom_components.jackery.sensor import (
     COMM_MODE_CLOUD,
@@ -83,6 +85,34 @@ class TestDynamicBoundsUpdate:
         entity._update_from_coordinator({"socDischgLimit": 20})
         assert entity._attr_native_min_value == 5.0
         assert entity._attr_native_max_value == 49.0
+
+    def test_max_out_power_uses_device_reported_inverter_limit(self):
+        entity = self._make_number("maxOutPw")
+        assert NUMBERS["maxOutPw"].get("max_key") == "maxInvStdPw"
+
+        entity._update_from_coordinator({"maxInvStdPw": 1200})
+        assert entity._attr_native_max_value == 1200.0
+
+        entity._update_from_coordinator({"maxInvStdPw": 2500})
+        assert entity._attr_native_max_value == 2500.0
+
+    @pytest.mark.parametrize(
+        "reported_max",
+        [None, True, 0, -1, float("nan"), float("inf"), "not-a-number"],
+    )
+    def test_max_out_power_ignores_invalid_device_limit(self, reported_max):
+        entity = self._make_number("maxOutPw")
+        entity._update_from_coordinator({"maxInvStdPw": 1200})
+
+        entity._update_from_coordinator({"maxInvStdPw": reported_max})
+
+        assert entity._attr_native_max_value == 1200.0
+
+    def test_max_out_power_without_device_limit_keeps_2500_fallback(self):
+        entity = self._make_number("maxOutPw")
+        entity._update_from_coordinator({"maxOutPw": 800})
+
+        assert entity._attr_native_max_value == 2500.0
 
     def test_value_updated_from_data(self):
         entity = self._make_number("socChgLimit")

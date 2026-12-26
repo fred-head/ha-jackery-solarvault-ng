@@ -146,7 +146,7 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 REQUEST_INTERVAL = 10  # seconds; intentionally 10 s (upstream uses 5 s — too much MQTT traffic for homelab)
-OFFLINE_TIMEOUT = 60  # seconds without any message → mark entities unavailable
+OFFLINE_TIMEOUT = 60  # Shared host/child telemetry freshness threshold.
 # After this period without a valid host reply, show troubleshooting guidance.
 NO_MQTT_RESPONSE_TIMEOUT = 120
 NO_MQTT_RESPONSE_ISSUE_PREFIX = "no_mqtt_response_"
@@ -223,6 +223,11 @@ _TYPE106_LIVE_PREFERRED: frozenset[str] = frozenset({
     "stackInPw", "stackOutPw",
 })
 
+_TYPE106_MEASURED_SENSOR_FIELDS: dict[str, str] = {
+    "battery_charge_power_measured": "batInPw",
+    "battery_discharge_power_measured": "batOutPw",
+}
+
 
 def _directional_power_observation(
     payload: dict[str, Any],
@@ -285,6 +290,19 @@ def _merge_subdevice_list(
             continue
         merged[sn] = {**merged.get(sn, {}), **item}
     return list(merged.values())
+
+
+def _is_subdevice_comm_offline(item: dict[str, Any] | None) -> bool:
+    """Return whether a child row explicitly reports ``commState=0``."""
+    if not isinstance(item, dict):
+        return False
+    comm_state = item.get("commState")
+    if comm_state is None:
+        return False
+    try:
+        return int(float(comm_state)) == 0
+    except (TypeError, ValueError, OverflowError):
+        return False
 
 
 class JackeryDataCoordinator:
@@ -682,9 +700,9 @@ class JackeryDataCoordinator:
                 if decision.message_type in (2, 25, 106, 107):
                     self.plans.observe_host(body)
 
-            self._apply_message_route(decision, body)
             if decision.refreshes_generic_children:
                 self._refresh_generic_child_activity(body)
+            self._apply_message_route(decision, body)
 
             # Enrich data with calculations using merged cache
             # operate on copy or direct? Direct is fine.
@@ -797,11 +815,10 @@ class JackeryDataCoordinator:
                             item.get("sn") == device_sn_in_body
                             or item.get("deviceSn") == device_sn_in_body
                         ):
+                            child_sn = _subdevice_sn(item)
+                            if child_sn is not None:
+                                self._record_subdevice_seen(child_sn, body)
                             item.update(body)
-                            self._runtime_state.record_child_activity(
-                                device_sn_in_body,
-                                time.time(),
-                            )
                             break
 
     def _handle_battery_packs(self, body: dict[str, Any]) -> None:
@@ -854,10 +871,35 @@ class JackeryDataCoordinator:
             if isinstance(items, list):
                 for item in items:
                     if isinstance(item, dict) and (child_sn := _subdevice_sn(item)):
-                        self._runtime_state.record_child_activity(
-                            child_sn,
-                            self._last_update_time,
-                        )
+                        self._record_subdevice_seen(child_sn, item)
+
+    def _record_subdevice_seen(
+        self,
+        serial: str,
+        item: dict[str, Any] | None = None,
+    ) -> None:
+        """Refresh child freshness unless its communication state is offline.
+
+        Incremental messages may omit ``commState``. In that case, retain the
+        cached offline state so repeated partial reports cannot keep stale child
+        measurements available.
+        """
+        if isinstance(item, dict) and item.get("commState") is not None:
+            if _is_subdevice_comm_offline(item):
+                return
+        else:
+            for key in ("plugs", "plug", "cts", "collectors"):
+                cached = self._data_cache.get(key)
+                if not isinstance(cached, list):
+                    continue
+                if any(
+                    isinstance(entry, dict)
+                    and _subdevice_sn(entry) == serial
+                    and _is_subdevice_comm_offline(entry)
+                    for entry in cached
+                ):
+                    return
+        self._runtime_state.record_child_activity(serial, time.time())
 
     def _merge_normalized_cache(self, payload: dict, msg_code: Any = None) -> None:
         """Normalize field aliases and merge a main-device payload into the cache."""
@@ -911,7 +953,6 @@ class JackeryDataCoordinator:
         raw_cts = body.get("ct") or body.get("cts")
         raw_collectors = body.get("collectors")
 
-        now_ts = time.time()
         updated = False
 
         if isinstance(raw_plugs, list) and raw_plugs:
@@ -925,7 +966,7 @@ class JackeryDataCoordinator:
                 new_plugs.append(item)
                 sn = _subdevice_sn(item)
                 if sn:
-                    self._runtime_state.record_child_activity(sn, now_ts)
+                    self._record_subdevice_seen(sn, item)
             self._data_cache["plugs"] = _merge_subdevice_list(
                 self._data_cache.get("plugs"), new_plugs
             )
@@ -943,7 +984,7 @@ class JackeryDataCoordinator:
                 new_cts.append(item)
                 sn = _subdevice_sn(item)
                 if sn:
-                    self._runtime_state.record_child_activity(sn, now_ts)
+                    self._record_subdevice_seen(sn, item)
             self._data_cache["cts"] = _merge_subdevice_list(
                 self._data_cache.get("cts"), new_cts
             )
@@ -959,7 +1000,7 @@ class JackeryDataCoordinator:
                 new_collectors.append(item)
                 sn = _subdevice_sn(item)
                 if sn:
-                    self._runtime_state.record_child_activity(sn, now_ts)
+                    self._record_subdevice_seen(sn, item)
             self._data_cache["collectors"] = _merge_subdevice_list(
                 self._data_cache.get("collectors"), new_collectors
             )
@@ -978,7 +1019,7 @@ class JackeryDataCoordinator:
         if not sn or sn == self._device_sn or sn == "system":
             return False
 
-        self._runtime_state.record_child_activity(sn, time.time())
+        self._record_subdevice_seen(sn, body)
 
         # 1. Known device → patch in place (skip null values, they carry no information)
         for key in ("plugs", "plug", "cts", "collectors"):
@@ -1610,6 +1651,13 @@ class JackeryDataCoordinator:
                         if key in changed and isinstance(entity, JackerySensor):
                             entity._update_from_coordinator(self._data_cache)
 
+                # Type-106 measurements have an independent freshness window:
+                # newer Type-2 traffic must not keep an old Type-106 sample live.
+                for sensor_id in _TYPE106_MEASURED_SENSOR_FIELDS:
+                    entity = self._sensors.get(sensor_id)
+                    if isinstance(entity, JackerySensor):
+                        entity._update_from_coordinator(self._data_cache)
+
                 # Silence does not prove an authentication failure. The device may
                 # be offline or the configured serial may not match the MQTT topic.
                 if (
@@ -1922,7 +1970,10 @@ async def async_setup_entry(
 
     entities: list[SensorEntity] = []
     for sensor_id, sensor_config in SENSORS.items():
-        if sensor_config.get("json_key") is None:
+        if (
+            sensor_config.get("json_key") is None
+            and sensor_config.get("type106_field") is None
+        ):
             continue
 
         entity = JackerySensor(
@@ -2067,6 +2118,9 @@ class JackerySensor(SensorEntity):
         self._attr_entity_registry_enabled_default = self._config.get(
             "entity_registry_enabled_default", True
         )
+        if self._config.get("type106_field") is not None:
+            self._attr_native_value = None
+            self._attr_available = False
         self._has_enum_raw_value = False
         self._enum_raw_value: Any = None
         # Multi-instance unique ID: includes device_sn so two SolarVaults on the same HA don't clash
@@ -2097,6 +2151,31 @@ class JackerySensor(SensorEntity):
 
     def _update_from_coordinator(self, data: dict) -> None:
         """Receive data from coordinator."""
+        type106_field = self._config.get("type106_field")
+        if type106_field is not None:
+            sample = self._coordinator._power_106_samples.get(type106_field)
+            previous_value = self._attr_native_value
+            previous_available = getattr(self, "_attr_available", True)
+            measurement: float | None = None
+            if sample is not None:
+                raw_value, received_at = sample
+                age = time.time() - received_at
+                if 0 <= age <= OFFLINE_TIMEOUT:
+                    measurement = _power_sample(raw_value)
+            if measurement is not None:
+                self._attr_native_value = measurement
+                self._attr_available = True
+            else:
+                # Keep the last reading for inspection while exposing stale or
+                # malformed telemetry as unavailable instead of current data.
+                self._attr_available = False
+            if (
+                self._attr_native_value != previous_value
+                or self._attr_available != previous_available
+            ):
+                self.async_write_ha_state()
+            return
+
         if self._sensor_id == "wifi_signal_quality":
             if _wifi_is_disconnected(data):
                 self._attr_native_value = "not_connected"
@@ -2285,8 +2364,10 @@ class JackerySensor(SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         attrs: dict[str, Any] = {
             "device_sn": self._coordinator._device_sn,
-            "raw_key": self._config.get("json_key"),
+            "raw_key": self._config.get("type106_field") or self._config.get("json_key"),
         }
+        if self._config.get("type106_field") is not None:
+            attrs["source_message_type"] = 106
         if getattr(self, "_has_enum_raw_value", False):
             attrs["raw_value"] = self._enum_raw_value
         # Decode the funcEnable bitmask into named flags for troubleshooting.
