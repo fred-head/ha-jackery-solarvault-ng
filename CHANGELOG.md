@@ -7,6 +7,12 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+### Fixed
+
+- Child reports with `commState=0` no longer refresh last-seen. Partial reports
+  inherit the cached offline state, and an explicit online report restores
+  freshness. [Upstream PR #43](https://github.com/csoscd/ha-solarvault/pull/43)
+
 ## [3.2.0-rc.1] - 2026-12-25
 
 ### Added

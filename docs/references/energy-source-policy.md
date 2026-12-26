@@ -102,9 +102,13 @@ Select the first usable, non-expired CT/SmartMeter in array order, then the firs
 usable, non-expired collector, then existing host system candidates. Serialled
 children use the existing child last-seen timeout (available through 60s).
 Serial-less generic measurements retain their historical acceptance; their
-age is unknown. Do not infer offline status from unverified commState values.
-Recovery returns to the preferred meter, including a reported zero. Keep raw
-arrays when a source is skipped.
+age is unknown. A child row reporting `commState=0` does not refresh child
+last-seen; this includes the plug and SmartMeter cases in [upstream PR #43](https://github.com/csoscd/ha-solarvault/pull/43).
+A partial row with missing or null `commState` inherits a cached offline state;
+an explicit `commState=1` resumes freshness. This controls child availability
+and source age, while source selection still uses the established measurement
+rules. Recovery returns to the preferred meter, including a reported zero.
+Keep raw arrays when a source is skipped.
 Selection is reevaluated on received MQTT messages and the existing polling
 timer (normally every 10 seconds), without new tasks/subscriptions. Between
 messages, only changed grid/home derived entities are updated. With no usable

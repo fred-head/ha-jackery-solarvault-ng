@@ -146,7 +146,7 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 REQUEST_INTERVAL = 10  # seconds; intentionally 10 s (upstream uses 5 s — too much MQTT traffic for homelab)
-OFFLINE_TIMEOUT = 60  # seconds without any message → mark entities unavailable
+OFFLINE_TIMEOUT = 60  # Shared host/child telemetry freshness threshold.
 # After this period without a valid host reply, show troubleshooting guidance.
 NO_MQTT_RESPONSE_TIMEOUT = 120
 NO_MQTT_RESPONSE_ISSUE_PREFIX = "no_mqtt_response_"
@@ -285,6 +285,19 @@ def _merge_subdevice_list(
             continue
         merged[sn] = {**merged.get(sn, {}), **item}
     return list(merged.values())
+
+
+def _is_subdevice_comm_offline(item: dict[str, Any] | None) -> bool:
+    """Return whether a child row explicitly reports ``commState=0``."""
+    if not isinstance(item, dict):
+        return False
+    comm_state = item.get("commState")
+    if comm_state is None:
+        return False
+    try:
+        return int(float(comm_state)) == 0
+    except (TypeError, ValueError, OverflowError):
+        return False
 
 
 class JackeryDataCoordinator:
@@ -682,9 +695,9 @@ class JackeryDataCoordinator:
                 if decision.message_type in (2, 25, 106, 107):
                     self.plans.observe_host(body)
 
-            self._apply_message_route(decision, body)
             if decision.refreshes_generic_children:
                 self._refresh_generic_child_activity(body)
+            self._apply_message_route(decision, body)
 
             # Enrich data with calculations using merged cache
             # operate on copy or direct? Direct is fine.
@@ -797,11 +810,10 @@ class JackeryDataCoordinator:
                             item.get("sn") == device_sn_in_body
                             or item.get("deviceSn") == device_sn_in_body
                         ):
+                            child_sn = _subdevice_sn(item)
+                            if child_sn is not None:
+                                self._record_subdevice_seen(child_sn, body)
                             item.update(body)
-                            self._runtime_state.record_child_activity(
-                                device_sn_in_body,
-                                time.time(),
-                            )
                             break
 
     def _handle_battery_packs(self, body: dict[str, Any]) -> None:
@@ -854,10 +866,35 @@ class JackeryDataCoordinator:
             if isinstance(items, list):
                 for item in items:
                     if isinstance(item, dict) and (child_sn := _subdevice_sn(item)):
-                        self._runtime_state.record_child_activity(
-                            child_sn,
-                            self._last_update_time,
-                        )
+                        self._record_subdevice_seen(child_sn, item)
+
+    def _record_subdevice_seen(
+        self,
+        serial: str,
+        item: dict[str, Any] | None = None,
+    ) -> None:
+        """Refresh child freshness unless its communication state is offline.
+
+        Incremental messages may omit ``commState``. In that case, retain the
+        cached offline state so repeated partial reports cannot keep stale child
+        measurements available.
+        """
+        if isinstance(item, dict) and item.get("commState") is not None:
+            if _is_subdevice_comm_offline(item):
+                return
+        else:
+            for key in ("plugs", "plug", "cts", "collectors"):
+                cached = self._data_cache.get(key)
+                if not isinstance(cached, list):
+                    continue
+                if any(
+                    isinstance(entry, dict)
+                    and _subdevice_sn(entry) == serial
+                    and _is_subdevice_comm_offline(entry)
+                    for entry in cached
+                ):
+                    return
+        self._runtime_state.record_child_activity(serial, time.time())
 
     def _merge_normalized_cache(self, payload: dict, msg_code: Any = None) -> None:
         """Normalize field aliases and merge a main-device payload into the cache."""
@@ -911,7 +948,6 @@ class JackeryDataCoordinator:
         raw_cts = body.get("ct") or body.get("cts")
         raw_collectors = body.get("collectors")
 
-        now_ts = time.time()
         updated = False
 
         if isinstance(raw_plugs, list) and raw_plugs:
@@ -925,7 +961,7 @@ class JackeryDataCoordinator:
                 new_plugs.append(item)
                 sn = _subdevice_sn(item)
                 if sn:
-                    self._runtime_state.record_child_activity(sn, now_ts)
+                    self._record_subdevice_seen(sn, item)
             self._data_cache["plugs"] = _merge_subdevice_list(
                 self._data_cache.get("plugs"), new_plugs
             )
@@ -943,7 +979,7 @@ class JackeryDataCoordinator:
                 new_cts.append(item)
                 sn = _subdevice_sn(item)
                 if sn:
-                    self._runtime_state.record_child_activity(sn, now_ts)
+                    self._record_subdevice_seen(sn, item)
             self._data_cache["cts"] = _merge_subdevice_list(
                 self._data_cache.get("cts"), new_cts
             )
@@ -959,7 +995,7 @@ class JackeryDataCoordinator:
                 new_collectors.append(item)
                 sn = _subdevice_sn(item)
                 if sn:
-                    self._runtime_state.record_child_activity(sn, now_ts)
+                    self._record_subdevice_seen(sn, item)
             self._data_cache["collectors"] = _merge_subdevice_list(
                 self._data_cache.get("collectors"), new_collectors
             )
@@ -978,7 +1014,7 @@ class JackeryDataCoordinator:
         if not sn or sn == self._device_sn or sn == "system":
             return False
 
-        self._runtime_state.record_child_activity(sn, time.time())
+        self._record_subdevice_seen(sn, body)
 
         # 1. Known device → patch in place (skip null values, they carry no information)
         for key in ("plugs", "plug", "cts", "collectors"):

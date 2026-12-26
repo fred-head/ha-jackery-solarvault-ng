@@ -108,6 +108,48 @@ def test_child_stale_transition_and_recovery(state_runtime):
     assert entity.async_write_ha_state.call_count == stale_writes + 2
 
 
+@pytest.mark.parametrize("offline_message_type", [2, 23, 101, 102])
+def test_offline_comm_state_does_not_refresh_child_freshness(
+    state_runtime,
+    offline_message_type,
+):
+    coordinator = state_runtime.coordinator
+    online_row = {
+        "deviceSn": "METER",
+        "devType": 3,
+        "subType": 5,
+        "commState": 1,
+        "tPhasePw": 40,
+    }
+    receive(state_runtime, 101, {"cts": [online_row]})
+    last_seen = coordinator._subdevice_last_seen["METER"]
+
+    offline_row = {**online_row, "commState": 0, "tPhasePw": 0}
+    if offline_message_type in (2, 101):
+        receive(state_runtime, offline_message_type, {"cts": [offline_row]})
+    else:
+        receive(state_runtime, offline_message_type, offline_row)
+
+    assert coordinator._subdevice_last_seen["METER"] == last_seen
+    assert coordinator._data_cache["cts"][0]["commState"] == 0
+    assert coordinator._subdevice_is_available(
+        "METER",
+        last_seen + OFFLINE_TIMEOUT,
+    )
+    assert not coordinator._subdevice_is_available(
+        "METER",
+        last_seen + OFFLINE_TIMEOUT + 0.001,
+    )
+
+    # A partial report inherits cached offline state; online recovers freshness.
+    receive(state_runtime, 102, {"deviceSn": "METER", "tPhasePw": 10})
+    assert coordinator._subdevice_last_seen["METER"] == last_seen
+
+    receive(state_runtime, 102, {"deviceSn": "METER", "commState": 1, "tPhasePw": 10})
+    assert coordinator._subdevice_last_seen["METER"] == state_runtime.clock.now
+    assert coordinator._subdevice_is_available("METER", state_runtime.clock.now)
+
+
 def test_missing_child_deletion_timer_state(state_runtime):
     coordinator = state_runtime.coordinator
     coordinator._known_plugs.add("MISSING")
