@@ -7,8 +7,12 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+## [3.2.0-rc.2] - 2026-12-26
+
 ### Added
 
+- Add the Auto-Aus Insel Timer with the four Jackery app choices and a
+  selector that follows the device-reported `offGridTime` state.
 - Add disabled-by-default measured total battery charge/discharge sensors from
   Type-106 samples. Keep the existing calculated totals and label both sources
   clearly. [Upstream PR #43](https://github.com/csoscd/ha-solarvault/pull/43)
@@ -21,23 +25,13 @@ Changes in **Unreleased** are planned for a future release.
 
 ### Changed
 
-- The `maxOutPw` number uses the reported `maxInvStdPw` as its upper limit when
-  available, with 2500 W as the initial fallback until a valid limit arrives.
-  [Upstream PR #43](https://github.com/csoscd/ha-solarvault/pull/43)
-
-## [3.2.0-rc.1] - 2026-12-25
-
-### Added
-
-- Add the Auto-Aus Insel Timer with the four Jackery app choices and a
-  selector that follows the device-reported `offGridTime` state.
-
-### Changed
-
 - Rename `offGridDown` from the misleading grid-outage fallback label to
   Auto-Aus Insel and use the statically identified type-108/cmd-121 path for
   both off-grid shutdown settings. Correct the reported timer sensor to
   seconds based on the firmware's minute-valued status field.
+- The `maxOutPw` number uses the reported `maxInvStdPw` as its upper limit when
+  available, with 2500 W as the initial fallback until a valid limit arrives.
+  [Upstream PR #43](https://github.com/csoscd/ha-solarvault/pull/43)
 
 ## [3.2.0-rc.1] - 2026-12-25
 
