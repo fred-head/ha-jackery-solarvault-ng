@@ -207,10 +207,16 @@
                 "name": "Entladeleistung Hauptakku"
             },
             "total_battery_charge_power": {
-                "name": "Ladeleistung gesamt"
+                "name": "Ladeleistung gesamt (berechnet)"
             },
             "total_battery_discharge_power": {
                 "name": "Entladeleistung gesamt (berechnet)"
+            },
+            "battery_charge_power_measured": {
+                "name": "Ladeleistung gesamt (gemessen, Type 106)"
+            },
+            "battery_discharge_power_measured": {
+                "name": "Entladeleistung gesamt (gemessen, Type 106)"
             },
             "battery_temperature": {
                 "name": "Akkutemperatur"

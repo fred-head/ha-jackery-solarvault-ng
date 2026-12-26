@@ -223,6 +223,11 @@ _TYPE106_LIVE_PREFERRED: frozenset[str] = frozenset({
     "stackInPw", "stackOutPw",
 })
 
+_TYPE106_MEASURED_SENSOR_FIELDS: dict[str, str] = {
+    "battery_charge_power_measured": "batInPw",
+    "battery_discharge_power_measured": "batOutPw",
+}
+
 
 def _directional_power_observation(
     payload: dict[str, Any],
@@ -1646,6 +1651,13 @@ class JackeryDataCoordinator:
                         if key in changed and isinstance(entity, JackerySensor):
                             entity._update_from_coordinator(self._data_cache)
 
+                # Type-106 measurements have an independent freshness window:
+                # newer Type-2 traffic must not keep an old Type-106 sample live.
+                for sensor_id in _TYPE106_MEASURED_SENSOR_FIELDS:
+                    entity = self._sensors.get(sensor_id)
+                    if isinstance(entity, JackerySensor):
+                        entity._update_from_coordinator(self._data_cache)
+
                 # Silence does not prove an authentication failure. The device may
                 # be offline or the configured serial may not match the MQTT topic.
                 if (
@@ -1958,7 +1970,10 @@ async def async_setup_entry(
 
     entities: list[SensorEntity] = []
     for sensor_id, sensor_config in SENSORS.items():
-        if sensor_config.get("json_key") is None:
+        if (
+            sensor_config.get("json_key") is None
+            and sensor_config.get("type106_field") is None
+        ):
             continue
 
         entity = JackerySensor(
@@ -2103,6 +2118,9 @@ class JackerySensor(SensorEntity):
         self._attr_entity_registry_enabled_default = self._config.get(
             "entity_registry_enabled_default", True
         )
+        if self._config.get("type106_field") is not None:
+            self._attr_native_value = None
+            self._attr_available = False
         self._has_enum_raw_value = False
         self._enum_raw_value: Any = None
         # Multi-instance unique ID: includes device_sn so two SolarVaults on the same HA don't clash
@@ -2133,6 +2151,31 @@ class JackerySensor(SensorEntity):
 
     def _update_from_coordinator(self, data: dict) -> None:
         """Receive data from coordinator."""
+        type106_field = self._config.get("type106_field")
+        if type106_field is not None:
+            sample = self._coordinator._power_106_samples.get(type106_field)
+            previous_value = self._attr_native_value
+            previous_available = getattr(self, "_attr_available", True)
+            measurement: float | None = None
+            if sample is not None:
+                raw_value, received_at = sample
+                age = time.time() - received_at
+                if 0 <= age <= OFFLINE_TIMEOUT:
+                    measurement = _power_sample(raw_value)
+            if measurement is not None:
+                self._attr_native_value = measurement
+                self._attr_available = True
+            else:
+                # Keep the last reading for inspection while exposing stale or
+                # malformed telemetry as unavailable instead of current data.
+                self._attr_available = False
+            if (
+                self._attr_native_value != previous_value
+                or self._attr_available != previous_available
+            ):
+                self.async_write_ha_state()
+            return
+
         if self._sensor_id == "wifi_signal_quality":
             if _wifi_is_disconnected(data):
                 self._attr_native_value = "not_connected"
@@ -2321,8 +2364,10 @@ class JackerySensor(SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         attrs: dict[str, Any] = {
             "device_sn": self._coordinator._device_sn,
-            "raw_key": self._config.get("json_key"),
+            "raw_key": self._config.get("type106_field") or self._config.get("json_key"),
         }
+        if self._config.get("type106_field") is not None:
+            attrs["source_message_type"] = 106
         if getattr(self, "_has_enum_raw_value", False):
             attrs["raw_value"] = self._enum_raw_value
         # Decode the funcEnable bitmask into named flags for troubleshooting.

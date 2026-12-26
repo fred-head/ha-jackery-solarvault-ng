@@ -50,8 +50,10 @@ Child-device entities are created when the SolarVault reports the device. Availa
 | Main battery state of charge | Sensor | <code>batSoc</code> | — | — | State of charge reported for the main SolarVault unit. |
 | Main battery charging power | Sensor | <code>batInPw</code> | — | — | Current charging power of the main unit; expansion batteries are not included in this reading. |
 | Main battery discharging power | Sensor | <code>batOutPw</code> | — | — | Current discharging power of the main unit; expansion batteries are not included in this reading. |
-| Total battery charging power | Sensor | Calculated | — | — | Estimated charging power across the main unit and expansion batteries. |
+| Total battery charging power (calculated) | Sensor | Calculated | — | — | Estimated charging power across the main unit and expansion batteries. |
 | Total battery discharging power (calculated) | Sensor | Calculated | — | — | Estimated discharging power across the main unit and expansion batteries. |
+| Total battery charging power (measured, Type 106) | Sensor | Type-106 <code>batInPw</code> | — | — | Directly reported total-stack charging power. Disabled by default; unavailable until a valid Type-106 sample arrives and after that sample is more than 60 seconds old. |
+| Total battery discharging power (measured, Type 106) | Sensor | Type-106 <code>batOutPw</code> | — | — | Directly reported total-stack discharging power. Disabled by default; unavailable until a valid Type-106 sample arrives and after that sample is more than 60 seconds old. |
 | Battery temperature | Sensor | <code>cellTemp</code> | — | — | Battery cell temperature, converted to degrees Celsius. |
 | Max / Min cell temperature | Sensor | <code>maxCellTemp</code> / <code>minCellTemp</code> | — | — | Highest and lowest cell temperatures across the battery stack. Raw values are in tenths of a degree Celsius. |
 | Max / Min cell voltage | Sensor | <code>maxCellVolt</code> / <code>minCellVolt</code> | — | — | Highest and lowest cell voltages across the battery stack. Raw values are in units of 0.0001 V. |

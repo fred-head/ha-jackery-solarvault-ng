@@ -7,6 +7,12 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+### Added
+
+- Add disabled-by-default measured total battery charge/discharge sensors from
+  Type-106 samples. Keep the existing calculated totals and label both sources
+  clearly. [Upstream PR #43](https://github.com/csoscd/ha-solarvault/pull/43)
+
 ### Fixed
 
 - Child reports with `commState=0` no longer refresh last-seen. Partial reports
