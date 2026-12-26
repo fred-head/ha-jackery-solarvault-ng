@@ -163,7 +163,7 @@ These readings show cumulative energy assigned to each path by the SolarVault.
 | Standby power threshold | Sensor | <code>standbyPw</code> | — | — | Power threshold used for standby operation. |
 | System output power limit | Sensor | <code>maxSysOutPw</code> | — | — | Device-reported power limit at the system output. |
 | System input power limit | Sensor | <code>maxSysInPw</code> | — | — | Device-reported power limit at the system input. |
-| Grid outage switchover time (s) | Sensor | <code>offGridTime</code> | — | — | Reported duration or switchover time for off-grid operation, in seconds. |
+| Reported off-grid shutdown duration (s) | Sensor | <code>offGridTime</code> | — | — | Compatibility read-back sensor. The device reports whole minutes; this existing seconds sensor converts them to seconds. The timer control below is the user-facing setting. |
 
 ## SolarVault controls
 
@@ -182,10 +182,31 @@ has a separate control entity.
 | Maximum export to public grid | Number | <code>maxFeedGrid</code> | 0–2500 W, step 10 | — | Sets the public-grid export limit. This is separate from the SolarVault OnGrid AC output limit. |
 | Automatic standby allowed | Switch | <code>isAutoStandby</code> | Codes 0, 1 | Off; On | Enables or disables automatic standby. |
 | Backup power switch | Switch | <code>swEps</code> | Codes 0, 1 | Off; On | Turns the backup/EPS output on or off. |
-| Grid outage fallback | Switch | <code>offGridDown</code> | Codes 0, 1 | Off; On | Enables or disables the grid-outage fallback. |
+| Off-grid Auto Shutdown Timer | Select | <code>offGridTime</code> | 2, 8, 12, 24 hours | 2 hours; 8 hours; 12 hours; 24 hours | Sets the automatic off-grid shutdown duration. The selector remains visible when Auto-Aus Insel is off; changing it is rejected until the switch is enabled. |
+| Off-grid Auto Shutdown | Switch | <code>offGridDown</code> | Codes 0, 1 | Off; On | Enables or disables automatic shutdown when output power is below 25 W for the selected duration in off-grid operation. |
 | Forced charging | Switch | <code>socForceChg</code> | Codes 0, 1 | Off; On | Enables or disables forced charging. |
 | Follow meter | Switch | <code>isFollowMeterPw</code> | Codes 0, 1 | Off; On | Makes output power follow the meter. This control is available in Custom mode. |
 | Restart | Button | <code>reboot=1</code> | Action code 1 | — | Sends a restart request to the main SolarVault. |
+
+**Auto-Aus Insel** activates automatic shutdown during off-grid operation when
+output power stays below 25 W for the selected duration. **Auto-Aus Insel Timer**
+offers 2, 8, 12, or 24 hours. Jackery's app says a manual power-on may be needed
+after automatic shutdown. The old label “Grid outage fallback” was misleading:
+this setting does not enable EPS after a grid failure. `swEps` remains a separate
+control.
+
+The timer retains its reported selection while Auto-Aus Insel is off. Home
+Assistant does not provide a conditional read-only select state that keeps the
+stored choice visible, so the control remains visible and reports a service
+error if a different value is selected while the switch is off. No MQTT write is
+made for this UI guard. Unknown device values remain visible as an unsupported
+raw value in select attributes, with no rounding or automatic correction.
+
+Technical details are based on static BEMS 1.6.0 evidence in SVNG-032 in the
+private `fred-head/solarvault-re-ng` repository. The BEMS setter and MQTT route
+are statically identified; live command acceptance and confirmation have not
+been verified. The exact physical power measurements and full PCS response
+remain open questions.
 
 ## SmartMeter 3P and Shelly Pro 3EM
 

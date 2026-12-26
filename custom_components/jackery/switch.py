@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import persistent_notification
@@ -25,6 +26,7 @@ if TYPE_CHECKING:
     from .sensor import JackeryDataCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+_OFF_GRID_SWITCH_REPEAT_WINDOW = 15.0
 
 
 async def async_setup_entry(
@@ -60,9 +62,8 @@ async def async_setup_entry(
                 coordinator=coordinator,
                 config_entry_id=config_entry.entry_id,
             ),
-            JackeryOptimisticSwitch(
-                key="offGridDown",
-                translation_key="off_grid_fallback",
+            JackeryOffGridAutoShutdownSwitch(
+                translation_key="off_grid_auto_shutdown",
                 coordinator=coordinator,
                 config_entry_id=config_entry.entry_id,
             ),
@@ -289,6 +290,71 @@ class JackeryMainSwitch(SwitchEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self._coordinator.async_control_main_device({self._key: 0})
+
+
+class JackeryOffGridAutoShutdownSwitch(JackeryMainSwitch):
+    """Confirmed-state control for the persistent off-grid shutdown setting."""
+
+    def __init__(
+        self,
+        coordinator: JackeryDataCoordinator,
+        config_entry_id: str,
+        translation_key: str,
+    ) -> None:
+        self._reported_value: int | None = None
+        self._pending_value: int | None = None
+        self._pending_at = 0.0
+        super().__init__(
+            key="offGridDown",
+            coordinator=coordinator,
+            config_entry_id=config_entry_id,
+            translation_key=translation_key,
+        )
+        self._attr_icon = "mdi:power-off"
+
+    def _update_from_coordinator(self, data: dict) -> None:
+        value = data.get(self._key)
+        if isinstance(value, bool):
+            return
+        if isinstance(value, int):
+            parsed = value
+        elif isinstance(value, float) and value.is_integer():
+            parsed = int(value)
+        elif isinstance(value, str):
+            try:
+                parsed = int(value.strip())
+            except (TypeError, ValueError, OverflowError):
+                return
+        else:
+            return
+        if parsed not in (0, 1):
+            return
+        self._reported_value = parsed
+        self._pending_value = None
+        super()._update_from_coordinator(data)
+
+    async def _async_set_state(self, value: int) -> None:
+        if self._reported_value == value:
+            return
+        now = time.monotonic()
+        if (
+            self._pending_value == value
+            and now - self._pending_at < _OFF_GRID_SWITCH_REPEAT_WINDOW
+        ):
+            return
+        self._pending_value = value
+        self._pending_at = now
+        try:
+            await self._coordinator.async_control_off_grid_auto_shutdown("offGridDown", value)
+        except BaseException:
+            self._pending_value = None
+            raise
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._async_set_state(1)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._async_set_state(0)
 
 
 class JackeryOptimisticSwitch(JackeryMainSwitch):

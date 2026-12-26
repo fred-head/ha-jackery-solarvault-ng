@@ -8,6 +8,7 @@ from custom_components.jackery.protocol.commands import (
     action_topic,
     build_full_state_request,
     build_main_control,
+    build_off_grid_auto_shutdown_control,
     build_settings_request,
     build_status_request,
     build_subdevice_request,
@@ -49,6 +50,60 @@ def test_main_control_preserves_params_merge_precedence() -> None:
         token="token",
         params={"cmd": "caller", "rc": 0},
     )["body"] == {"cmd": "caller", "rc": 0}
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("offGridDown", 0),
+        ("offGridDown", 1),
+        ("offGridTime", 120),
+        ("offGridTime", 480),
+        ("offGridTime", 720),
+        ("offGridTime", 1440),
+    ],
+)
+@pytest.mark.parametrize("token", ["secret", "", None])
+def test_off_grid_auto_shutdown_control_exact_type_108_cmd_121_payload(
+    field: str, value: int, token: str | None
+) -> None:
+    assert build_off_grid_auto_shutdown_control(
+        message_id=4321,
+        timestamp=1700000000,
+        token=token,
+        field=field,
+        value=value,
+    ) == {
+        "type": 108,
+        "eventId": 0,
+        "messageId": 4321,
+        "ts": 1700000000,
+        "body": {"cmd": 121, field: value},
+        **({"token": token} if token else {}),
+    }
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("offGridDown", True),
+        ("offGridDown", 2),
+        ("offGridTime", 60),
+        ("offGridTime", 600),
+        ("offGridTime", 120.5),
+        ("swEps", 1),
+        ("unknown", 120),
+    ],
+)
+def test_off_grid_auto_shutdown_control_rejects_unproven_values(field, value) -> None:
+    with pytest.raises(ValueError):
+        build_off_grid_auto_shutdown_control(
+            message_id=1,
+            timestamp=2,
+            token=None,
+            field=field,
+            value=value,
+        )
 
 
 @pytest.mark.parametrize("is_on,wire_value", [(False, 0), (True, 1)])

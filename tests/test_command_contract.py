@@ -52,6 +52,11 @@ def entity_for(ctx, field):
         return next(e for e in ctx.entities if isinstance(e, select.JackeryAutoStandbySelect))
     if field == "workModel":
         return next(e for e in ctx.entities if isinstance(e, select.JackeryWorkModeSelect))
+    if field == "offGridTime":
+        return next(
+            e for e in ctx.entities
+            if isinstance(e, select.JackeryOffGridAutoShutdownTimerSelect)
+        )
     return next(e for e in ctx.entities if getattr(e, "_key", None) == field)
 
 
@@ -75,7 +80,7 @@ def assert_publish(ctx, expected, index=-1):
 
 
 SWITCHES = ["isAutoStandby", "swEps", "offGridDown", "socForceChg", "isFollowMeterPw"]
-OPTIMISTIC_SWITCHES = SWITCHES[2:]
+OPTIMISTIC_SWITCHES = SWITCHES[3:]
 SELECTS = [("autoStandby", "invalid", 0), ("autoStandby", "standby", 1), ("autoStandby", "on", 2),
            ("workModel", "self_consumption", 2), ("workModel", "custom", 4),
            ("workModel", "tariff", 7), ("workModel", "ai", 8)]
@@ -88,7 +93,10 @@ async def test_all_main_switch_payloads_and_optimism(commands, field, on):
     receive(commands.c, 107, {field: int(not on), "workMode": 4, "unrelated": 17})
     assert e.is_on == (not on)
     await (e.async_turn_on() if on else e.async_turn_off())
-    assert_publish(commands, envelope(1, {"cmd": 5, "rc": 1, field: int(on)}))
+    if field == "offGridDown":
+        assert_publish(commands, envelope(108, {"cmd": 121, field: int(on)}))
+    else:
+        assert_publish(commands, envelope(1, {"cmd": 5, "rc": 1, field: int(on)}))
     assert commands.publish.await_count == 1
     optimistic = field in OPTIMISTIC_SWITCHES
     assert e.is_on == (on if optimistic else not on)
@@ -97,6 +105,177 @@ async def test_all_main_switch_payloads_and_optimism(commands, field, on):
         receive(commands.c, 107, {field: int(state)})
         assert e.is_on == state
     assert commands.c._data_cache["unrelated"] == 17
+
+
+@pytest.mark.parametrize("option,value", [
+    ("two_hours", 120),
+    ("eight_hours", 480),
+    ("twelve_hours", 720),
+    ("twenty_four_hours", 1440),
+])
+async def test_off_grid_timer_exact_options_and_integer_wire_values(commands, option, value):
+    e = entity_for(commands, "offGridTime")
+    assert e.options == ["two_hours", "eight_hours", "twelve_hours", "twenty_four_hours"]
+    assert e.entity_category is None
+    previous_value = 120 if value != 120 else 480
+    previous_option = "two_hours" if value != 120 else "eight_hours"
+    receive(commands.c, 106, {"offGridDown": 1, "offGridTime": previous_value})
+
+    await e.async_select_option(option)
+
+    assert_publish(commands, envelope(108, {"cmd": 121, "offGridTime": value}))
+    payload = json.loads(commands.publish.await_args.args[2])
+    assert type(payload["body"]["offGridTime"]) is int
+    assert e.current_option == previous_option  # publish is not confirmation
+    assert commands.c._data_cache["offGridTime"] == previous_value
+
+    receive(commands.c, 107, {"offGridTime": value})
+    assert e.current_option == option
+
+
+@pytest.mark.parametrize("value,option", [
+    (120, "two_hours"),
+    (480, "eight_hours"),
+    (720, "twelve_hours"),
+    (1440, "twenty_four_hours"),
+])
+async def test_off_grid_timer_reads_all_supported_reported_values_without_writes(commands, value, option):
+    e = entity_for(commands, "offGridTime")
+
+    receive(commands.c, 106, {"offGridTime": value})
+
+    assert e.current_option == option
+    assert e.extra_state_attributes == {"reported_value_supported": True}
+    commands.publish.assert_not_awaited()
+
+
+@pytest.mark.parametrize("value", [0, 60, 600, 1500, 120.5])
+async def test_off_grid_timer_unsupported_report_is_not_rounded_or_written(commands, value):
+    e = entity_for(commands, "offGridTime")
+
+    receive(commands.c, 106, {"offGridTime": value})
+
+    assert e.current_option is None
+    assert e.available
+    assert e.extra_state_attributes == {
+        "reported_value_supported": False,
+        "unsupported_device_value": value,
+    }
+    commands.publish.assert_not_awaited()
+
+
+async def test_off_grid_timer_stays_visible_but_rejects_changes_when_switch_is_off(commands):
+    e = entity_for(commands, "offGridTime")
+    receive(commands.c, 106, {"offGridDown": 0, "offGridTime": 480})
+
+    assert e.current_option == "eight_hours"
+    assert e.available
+    with pytest.raises(HomeAssistantError, match="Enable Off-grid Auto Shutdown"):
+        await e.async_select_option("twelve_hours")
+
+    assert e.current_option == "eight_hours"
+    assert commands.c._data_cache["offGridTime"] == 480
+    commands.publish.assert_not_awaited()
+
+
+async def test_enabling_or_disabling_auto_shutdown_does_not_write_timer(commands):
+    timer = entity_for(commands, "offGridTime")
+    switch_entity = entity_for(commands, "offGridDown")
+    receive(commands.c, 106, {"offGridDown": 0, "offGridTime": 720})
+    assert timer.current_option == "twelve_hours"
+
+    await switch_entity.async_turn_on()
+    assert_publish(commands, envelope(108, {"cmd": 121, "offGridDown": 1}))
+    assert timer.current_option == "twelve_hours"
+    assert commands.c._data_cache["offGridTime"] == 720
+
+    receive(commands.c, 107, {"offGridDown": 1})
+    await switch_entity.async_turn_off()
+    assert_publish(commands, envelope(108, {"cmd": 121, "offGridDown": 0}), index=1)
+    assert timer.current_option == "twelve_hours"
+    assert commands.c._data_cache["offGridTime"] == 720
+
+
+async def test_off_grid_timer_same_reported_or_pending_value_skips_duplicate_write(commands):
+    e = entity_for(commands, "offGridTime")
+    receive(commands.c, 106, {"offGridDown": 1, "offGridTime": 120})
+
+    await e.async_select_option("two_hours")
+    commands.publish.assert_not_awaited()
+
+    await e.async_select_option("eight_hours")
+    await e.async_select_option("eight_hours")
+    assert commands.publish.await_count == 1
+    assert e.current_option == "two_hours"
+    assert commands.c._data_cache["offGridTime"] == 120
+
+
+async def test_off_grid_timer_publish_failure_leaves_reported_state_and_cache(commands):
+    e = entity_for(commands, "offGridTime")
+    receive(commands.c, 106, {"offGridDown": 1, "offGridTime": 120})
+    commands.publish.side_effect = HomeAssistantError("MQTT unavailable")
+
+    with pytest.raises(HomeAssistantError, match="MQTT unavailable"):
+        await e.async_select_option("eight_hours")
+
+    assert e.current_option == "two_hours"
+    assert commands.c._data_cache["offGridTime"] == 120
+    assert commands.publish.await_count == 1
+
+
+async def test_off_grid_report_after_start_or_reconnect_sets_state_without_writing(commands):
+    e = entity_for(commands, "offGridTime")
+    assert e.current_option is None
+    commands.publish.assert_not_awaited()
+
+    receive(commands.c, 106, {"offGridTime": 720})
+    assert e.current_option == "twelve_hours"
+    commands.publish.assert_not_awaited()
+
+    # A later full-state response after reconnect supersedes the earlier report.
+    receive(commands.c, 106, {"offGridTime": 1440})
+    assert e.current_option == "twenty_four_hours"
+    commands.publish.assert_not_awaited()
+
+
+async def test_off_grid_switch_identity_and_command_path_are_preserved(commands):
+    e = entity_for(commands, "offGridDown")
+    assert isinstance(e, switch.JackeryOffGridAutoShutdownSwitch)
+    assert e.unique_id == "jackery_HOST_A_switch_offGridDown"
+    assert e.translation_key == "off_grid_auto_shutdown"
+    assert e.entity_category is None
+    receive(commands.c, 106, {"offGridDown": 0})
+
+    await e.async_turn_on()
+    assert_publish(commands, envelope(108, {"cmd": 121, "offGridDown": 1}))
+    assert e.is_on is False
+    assert commands.c._data_cache["offGridDown"] == 0
+    await e.async_turn_on()
+    assert commands.publish.await_count == 1
+
+    receive(commands.c, 107, {"offGridDown": 1})
+    assert e.is_on is True
+
+
+async def test_off_grid_switch_skips_a_write_matching_reported_value(commands):
+    e = entity_for(commands, "offGridDown")
+    receive(commands.c, 106, {"offGridDown": 1})
+
+    await e.async_turn_on()
+
+    commands.publish.assert_not_awaited()
+
+
+async def test_off_grid_switch_publish_failure_keeps_device_reported_state(commands):
+    e = entity_for(commands, "offGridDown")
+    receive(commands.c, 106, {"offGridDown": 0})
+    commands.publish.side_effect = HomeAssistantError("MQTT unavailable")
+
+    with pytest.raises(HomeAssistantError, match="MQTT unavailable"):
+        await e.async_turn_on()
+
+    assert e.is_on is False
+    assert commands.c._data_cache["offGridDown"] == 0
 
 
 @pytest.mark.parametrize("field,option,value", SELECTS)

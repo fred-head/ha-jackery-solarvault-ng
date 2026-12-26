@@ -92,6 +92,15 @@
                     "tariff": "Mode tarifaire",
                     "ai": "Mode IA"
                 }
+            },
+            "off_grid_auto_shutdown_timer": {
+                "name": "Minuterie d’arrêt automatique hors réseau",
+                "state": {
+                    "two_hours": "2 heures",
+                    "eight_hours": "8 heures",
+                    "twelve_hours": "12 heures",
+                    "twenty_four_hours": "24 heures"
+                }
             }
         },
         "number": {
@@ -118,8 +127,8 @@
             "eps_switch": {
                 "name": "Interrupteur de l’alimentation de secours"
             },
-            "off_grid_fallback": {
-                "name": "Solution de secours en cas de coupure réseau"
+            "off_grid_auto_shutdown": {
+                "name": "Arrêt automatique hors réseau"
             },
             "follow_meter_power": {
                 "name": "Suivre le compteur"
@@ -408,7 +417,7 @@
                 "name": "Limite de puissance d’entrée du système"
             },
             "off_grid_time": {
-                "name": "Temps de commutation en cas de coupure réseau (s)"
+                "name": "Durée signalée de l’arrêt automatique hors réseau (s)"
             },
             "max_feed_grid_power": {
                 "name": "Limite d’injection vers le réseau public"

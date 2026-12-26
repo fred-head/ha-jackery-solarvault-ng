@@ -92,6 +92,15 @@
                     "tariff": "Tariff Mode",
                     "ai": "AI Mode"
                 }
+            },
+            "off_grid_auto_shutdown_timer": {
+                "name": "Off-grid Auto Shutdown Timer",
+                "state": {
+                    "two_hours": "2 hours",
+                    "eight_hours": "8 hours",
+                    "twelve_hours": "12 hours",
+                    "twenty_four_hours": "24 hours"
+                }
             }
         },
         "number": {
@@ -104,7 +113,7 @@
         "switch": {
             "auto_standby_allowed": {"name": "Automatic standby allowed"},
             "eps_switch": {"name": "Backup power switch"},
-            "off_grid_fallback": {"name": "Grid outage fallback"},
+            "off_grid_auto_shutdown": {"name": "Off-grid Auto Shutdown"},
             "follow_meter_power": {"name": "Follow meter"},
             "force_charge": {"name": "Forced charging"},
             "plug_switch": {"name": "Switch smart plug"}
@@ -246,7 +255,7 @@
             "pv_max_charge_power": {"name": "PV charging power limit"},
             "max_system_output_power": {"name": "System output power limit"},
             "max_system_input_power": {"name": "System input power limit"},
-            "off_grid_time": {"name": "Grid outage switchover time (s)"},
+            "off_grid_time": {"name": "Reported off-grid shutdown duration (s)"},
             "max_feed_grid_power": {"name": "Public-grid export limit"},
             "ct_3phase_import_total": {"name": "Total grid import power"},
             "ct_3phase_export_total": {"name": "Total grid export power"},

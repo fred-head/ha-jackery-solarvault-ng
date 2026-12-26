@@ -109,6 +109,65 @@ def test_entity_translation_keys_are_complete_in_all_locales() -> None:
         }
 
 
+def test_off_grid_auto_shutdown_translations_and_four_timer_labels() -> None:
+    """The switch name and timer choices exist in the source and all locales."""
+    integration_dir = Path(sensor_definitions.__file__).parents[1]
+    expected_names = {
+        "strings.json": ("Off-grid Auto Shutdown", "Off-grid Auto Shutdown Timer"),
+        "translations/en.json": ("Off-grid Auto Shutdown", "Off-grid Auto Shutdown Timer"),
+        "translations/de.json": ("Auto-Aus Insel", "Auto-Aus Insel Timer"),
+        "translations/fr.json": (
+            "Arrêt automatique hors réseau",
+            "Minuterie d’arrêt automatique hors réseau",
+        ),
+    }
+    expected_states = {
+        "strings.json": {
+            "two_hours": "2 hours",
+            "eight_hours": "8 hours",
+            "twelve_hours": "12 hours",
+            "twenty_four_hours": "24 hours",
+        },
+        "translations/en.json": {
+            "two_hours": "2 hours",
+            "eight_hours": "8 hours",
+            "twelve_hours": "12 hours",
+            "twenty_four_hours": "24 hours",
+        },
+        "translations/de.json": {
+            "two_hours": "2 Stunden",
+            "eight_hours": "8 Stunden",
+            "twelve_hours": "12 Stunden",
+            "twenty_four_hours": "24 Stunden",
+        },
+        "translations/fr.json": {
+            "two_hours": "2 heures",
+            "eight_hours": "8 heures",
+            "twelve_hours": "12 heures",
+            "twenty_four_hours": "24 heures",
+        },
+    }
+
+    for relative_path, (switch_name, timer_name) in expected_names.items():
+        entity = json.loads((integration_dir / relative_path).read_text())["entity"]
+        assert entity["switch"]["off_grid_auto_shutdown"]["name"] == switch_name
+        timer = entity["select"]["off_grid_auto_shutdown_timer"]
+        assert timer["name"] == timer_name
+        assert timer["state"] == expected_states[relative_path]
+
+
+def test_off_grid_time_sensor_preserves_seconds_unit_and_converts_reported_minutes(coordinator) -> None:
+    """The legacy sensor keeps its identity and seconds unit with corrected value scaling."""
+    entity = sensor.JackerySensor("off_grid_time", coordinator, "entry")
+    entity.async_write_ha_state = MagicMock()
+
+    entity._update_from_coordinator({"offGridTime": 120})
+
+    assert entity.unique_id == "jackery_TESTSN001_off_grid_time"
+    assert entity.native_unit_of_measurement == sensor_definitions.SENSORS["off_grid_time"]["unit"]
+    assert entity.native_value == 7200
+
+
 def test_sensor_definitions_depend_only_on_ha_metadata() -> None:
     """Declarative metadata must not depend on runtime or entity implementations."""
     path = Path(sensor_definitions.__file__)
