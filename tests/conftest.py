@@ -1,11 +1,12 @@
 """Shared test fixtures."""
 import time
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from custom_components.jackery.coordinator_state import CoordinatorRuntimeState
 from custom_components.jackery.diagnostics_observation import DiagnosticsObservationState
+from custom_components.jackery.plans import JackeryPlans
 from custom_components.jackery.registry_identity import build_device_info
 from custom_components.jackery.sensor import JackeryDataCoordinator
 
@@ -92,6 +93,7 @@ def coordinator():
         start_time=time.time(),
     )
     coord._diagnostics_observation = DiagnosticsObservationState()
+    coord.plans = JackeryPlans(AsyncMock(), AsyncMock(), AsyncMock())
     coord._protocol_discovery = None
     coord._known_plugs = set()
     coord._subdevice_missing_since = {}

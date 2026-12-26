@@ -191,6 +191,8 @@ _PROTOCOL_ROUTE_COUNTERS: Final = (
     "type_23",
     "type_101",
     "type_102",
+    "type_104",
+    "type_43",
     "type_106",
     "type_107",
     "type_123",
@@ -228,6 +230,8 @@ _DISCOVERY_KNOWN_COMMANDS: Final = {
     2: frozenset({106, 107}),
     23: frozenset({0}),
     101: frozenset({110}),
+    104: frozenset({112}),
+    43: frozenset({23}),
     106: frozenset({120}),
 }
 _DISCOVERY_PATHS: Final = frozenset(
@@ -246,6 +250,7 @@ _DISCOVERY_FIELDS: Final = frozenset(
         "tPhasePw", "tnPhasePw", "aPhasePw", "bPhasePw", "cPhasePw", "anPhasePw",
         "bnPhasePw", "cnPhasePw", "aPhaseEgy", "bPhaseEgy", "cPhaseEgy", "tPhaseEgy",
         "tnPhaseEgy", "anPhaseEgy", "bnPhaseEgy", "cnPhaseEgy", "pvEgy", "inEgy", "outEgy",
+        "actionType", "taskType", "tasks", "storm", "wps",
     }
 )
 _DISCOVERY_SHAPE = re.compile(

@@ -27,7 +27,7 @@ async def commands(hass, monkeypatch):
     c = JackeryDataCoordinator(hass, "custom/hb", "synthetic-token", "localhost", "HOST_A")
     c.config_entry_id = "command-entry"
     hass.data[DOMAIN] = {c.config_entry_id: {"coordinator": c}}
-    entry = SimpleNamespace(entry_id=c.config_entry_id)
+    entry = SimpleNamespace(entry_id=c.config_entry_id, async_on_unload=Mock())
     entities = []
     for platform in (switch, number, select, button):
         await platform.async_setup_entry(hass, entry, entities.extend)
@@ -536,7 +536,7 @@ async def test_poll_payloads_cadence_pacing_and_message_id_reuse(commands, monke
         await commands.c._send_poll_requests()
         expected = [(25, None), (2, None)]
         if cycle in (0, 3):
-            expected.append((105, None))
+            expected.extend([(105, None), (104, {"actionType": 4, "taskType": 2}), (42, {})])
         expected.extend((100, {"devType": t}) for t in (2, 3, 6, 1))
         assert commands.publish.await_count == len(expected)
         for index, (kind, body) in enumerate(expected):
@@ -544,7 +544,7 @@ async def test_poll_payloads_cadence_pacing_and_message_id_reuse(commands, monke
     assert sleep.await_count == 16
     assert all(call.args == (0.5,) for call in sleep.await_args_list)
     # Forced repeated RNG output is accepted: there is no correlation or dedup map.
-    assert commands.randint.call_count == 26
+    assert commands.randint.call_count == 30
 
 
 @pytest.mark.parametrize("failed_devtype", [2, 3, 6, 1])
@@ -569,7 +569,7 @@ async def test_type_100_publish_failure_isolated_per_child_category(
         if (data := json.loads(call.args[2]))["type"] == 100
     ]
     assert attempted_devtypes == [2, 3, 6, 1]
-    for index, dev_type in enumerate((2, 3, 6, 1), start=3):
+    for index, dev_type in enumerate((2, 3, 6, 1), start=5):
         assert_publish(commands, envelope(100, {"devType": dev_type}), index)
     assert sleep.await_count == 3
     assert all(call.args == (0.5,) for call in sleep.await_args_list)
@@ -600,9 +600,9 @@ async def test_type_100_poll_cancellation_propagates(commands, monkeypatch):
 
 
 @pytest.mark.parametrize("failed_type,failed_devtype,expected", [
-    (25, None, [25, 2, 105, 100, 100, 100, 100]),
-    (2, None, [25, 2, 105, 100, 100, 100, 100]),
-    (105, None, [25, 2, 105, 100, 100, 100, 100]),
+    (25, None, [25, 2, 105, 104, 42, 100, 100, 100, 100]),
+    (2, None, [25, 2, 105, 104, 42, 100, 100, 100, 100]),
+    (105, None, [25, 2, 105, 104, 42, 100, 100, 100, 100]),
 ])
 async def test_poll_errors_are_logged_and_current_batch_boundaries_preserved(commands, monkeypatch, caplog,
                                                                            failed_type, failed_devtype, expected):

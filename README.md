@@ -19,6 +19,8 @@ Jackery or the Home Assistant project.
 - Show power, energy, battery, operating-status and diagnostic readings.
 - Add readings for supported SmartMeters and selected child devices.
 - Provide controls for supported SolarVault settings and Smart Plugs.
+- Manage recurring Custom-mode schedules and one-off Storm Warning charging
+  windows over local MQTT on firmware that supports them.
 - Optionally retrieve local measurements from the Jackery SmartMeter 3P over
   HTTP.
 - Optionally enable experimental Protocol discovery to record unknown message
@@ -34,6 +36,19 @@ Jackery SmartMeter 3P, Shelly Pro 3EM data routed through Jackery, and selected
 expansion batteries and Smart Plugs. Available entities and controls vary by
 model and firmware.
 
+### Local schedules and Storm Warning
+
+Use the [Schedule calendar](docs/devices-and-entities.md#custom-mode-schedules)
+to charge or discharge at a set power on selected weekdays. A negative power
+charges the battery and a positive power discharges it. The SolarVault runs
+these schedules in **Custom** mode.
+
+Use the [Storm Warning calendar](docs/devices-and-entities.md#storm-warning)
+for a one-off window that charges the battery from the grid at the device's
+Storm Warning power. Creating a window also enables the **Storm Warning**
+switch. Both calendars appear after the SolarVault answers the corresponding
+local MQTT query. The upstream implementation was exercised on firmware 1.6.0.
+
 ### Flash wear and frequent configuration changes
 
 Some SolarVault settings are stored persistently in flash memory. A static
@@ -46,8 +61,8 @@ event-driven automations and limit how often they send changed settings.
 
 Occasional configuration changes remain a normal use of the device. According
 to the analysis, reading charging schedules over MQTT does not trigger the
-corresponding write. Schedule and Storm Warning controls may not be available
-in SolarVault NG; this note also applies if they are added in the future.
+corresponding write. SolarVault NG skips unchanged schedules and Storm Warning
+windows when the device has reported that the requested settings are in effect.
 These findings come from static firmware analysis, not measurements of actual
 flash wear. The flash chip and its guaranteed erase-cycle life are unknown, and
 the persistence behavior of other settings has not been fully investigated.

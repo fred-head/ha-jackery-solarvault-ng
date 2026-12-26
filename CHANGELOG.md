@@ -7,6 +7,8 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+## [3.2.0-rc.1] - 2026-12-25
+
 ### Added
 
 - Add the Auto-Aus Insel Timer with the four Jackery app choices and a

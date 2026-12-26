@@ -56,9 +56,9 @@ and validation checklist are in [Issue #58](../plans/issue-58-official-child-rec
 
 ## Setup and entity boundary
 
-Integration setup creates and stores the coordinator before forwarding all five
-platforms, then starts runtime transports only after the sensor and switch
-platforms install their dynamic-add callbacks. Platform modules retain static
+Integration setup creates and stores the coordinator before forwarding all
+platforms, then starts runtime transports after the platforms install their
+dynamic-add callbacks. Platform modules retain static
 entity construction. `discovery.py` owns child membership, missing-timer
 decisions and family-to-entity specifications. The coordinator applies those
 decisions and retains dynamic child and HTTP construction. Entity lifecycle hooks
@@ -71,6 +71,13 @@ re-exports. Pure Smart Plug communication-mode conversion lives in
 `entities/transforms.py` and is consumed directly by the switch platform. The
 complete ownership inventory and intentionally retained coupling are in
 [entity-boundaries.md](../archive/entity-boundaries.md).
+
+Local plan wire types and parsing live in `protocol/plans.py`. Each coordinator
+owns one `JackeryPlans` instance with separate freshness for recurring schedules
+and Storm Warning windows. Its confirmed snapshots drive the calendar, number,
+switch and binary sensor adapters. The same per-device write lock and readback
+logic serve entity controls and Home Assistant actions. The coordinator's
+existing poll loop refreshes the snapshots and expires stale availability.
 
 ## Protocol command builders
 

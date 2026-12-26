@@ -628,7 +628,7 @@ async def test_poll_publish_failures_recover_without_replacing_poll_task(
     broker.disconnect()
     await coordinator._send_poll_requests()
     failed_attempts = len(broker.publish_attempts)
-    assert failed_attempts == 7
+    assert failed_attempts == 9
     assert not broker.published
     assert coordinator._data_task is poll_task and not poll_task.done()
 

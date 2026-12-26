@@ -14,6 +14,30 @@ network publication and HA state writing are replaced at their boundaries.
 The number service wrapper is also exercised directly from installed HA.
 Existing real HA registry, migration, lifecycle and recorder tests remain gates.
 
+## Local schedule and Storm Warning follow-up
+
+[Community PR #39](https://github.com/csoscd/ha-solarvault/pull/39) documents
+local MQTT behavior exercised on firmware 1.6.0. SolarVault NG detects support
+from each valid list reply, including an empty list. List replies on the
+configured host's event topic update their own snapshots and freshness. These
+messages bypass telemetry cache merges and child discovery.
+
+| Purpose | Action MQTT type and body | Device readback |
+| --- | --- | --- |
+| List recurring schedules | 104, `actionType=4`, `taskType=2` | 104 with `cmd=112`, matching action/task types and a complete `tasks` list |
+| Save or delete a schedule | 104, `actionType=1` or `2`, `taskType=2`, one complete task | A fresh action-4 list confirms the requested state. The write echo may contain a single task. |
+| List Storm Warning windows | 42 with an empty body | 43 with `cmd=23` and a `storm` list |
+| Save or delete a window | 40 with `alertId`, `manual=1`, `startTs`, `endTs`; 41 with `alertId` | A fresh type-43 list confirms the requested state |
+| Toggle Storm Warning | 1, `cmd=5`, `rc=1`, `wps=0/1` | New host status, including type-2 `cmd=107` |
+
+Schedule fields are `tid`, a seven-character Monday-first `loops` mask,
+`start` and `end` local wall-clock times, signed power encoded as direction
+(`mode=1` for charge, `2` for discharge) plus magnitude `pw`, and `sysSwitch`.
+Storm Warning windows use UNIX seconds. The limit of 20 schedules or 10 windows
+is based on upstream firmware analysis. Polls only read lists. A write is skipped
+when the confirmed device state already matches, following
+[Community PR #42](https://github.com/csoscd/ha-solarvault/pull/42).
+
 ## Inbound routing
 
 Every row below accepts both `{prefix}/device/{host}/status` and `/event` through

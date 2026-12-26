@@ -14,6 +14,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import DOMAIN
 from .devices.classification import should_create_plug_switch
+from .entities.plans import JackeryScheduleSwitch, JackeryStormSwitch, add_when_supported, follow_schedules
 from .entities.transforms import (
     COMM_MODE_LABELS,
     plug_comm_mode,
@@ -44,6 +45,15 @@ async def async_setup_entry(
     def add_switch_entities_callback(new_entities):
         async_add_entities(new_entities)
     coordinator.add_switch_entities_callback = add_switch_entities_callback
+    config_entry.async_on_unload(add_when_supported(
+        coordinator.plans.storm, async_add_entities,
+        lambda: [JackeryStormSwitch(coordinator, config_entry.entry_id)],
+    ))
+    config_entry.async_on_unload(follow_schedules(
+        coordinator, config_entry.entry_id, "switch", "enabled",
+        lambda plan: JackeryScheduleSwitch(coordinator, config_entry.entry_id, plan),
+        async_add_entities,
+    ))
 
     entities: list[SwitchEntity] = []
 

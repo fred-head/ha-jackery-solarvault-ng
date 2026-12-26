@@ -8,17 +8,23 @@ from homeassistant.components import mqtt
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.typing import ConfigType
 
 from .identity import auto_standby_select_unique_id
 
 _LOGGER = logging.getLogger(__name__)
 
 DOMAIN = "jackery"
-PLATFORMS = [Platform.SENSOR, Platform.SWITCH, Platform.NUMBER, Platform.BUTTON, Platform.SELECT]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+PLATFORMS = [
+    Platform.SENSOR, Platform.SWITCH, Platform.NUMBER, Platform.BUTTON, Platform.SELECT,
+    Platform.BINARY_SENSOR, Platform.CALENDAR,
+]
 _MAIN_CONTROL_KEYS = {
-    "switch": {"isAutoStandby", "swEps", "offGridDown", "socForceChg", "isFollowMeterPw"},
+    "switch": {"isAutoStandby", "swEps", "offGridDown", "socForceChg", "isFollowMeterPw", "wps"},
     "number": {"socChgLimit", "socDischgLimit", "defaultPw", "maxOutPw", "maxFeedGrid"},
 }
 _OBSOLETE_SENSOR_KEYS = frozenset(
@@ -286,6 +292,14 @@ async def _migrate_unique_ids(
             new_identifiers=(old_device.identifiers - {(DOMAIN, entry_id)}) | {(DOMAIN, device_sn)},
         )
         _LOGGER.info("Migrated device identifier: %s → %s", entry_id, device_sn)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register automation actions once for the integration."""
+    from .services import async_register_services
+
+    async_register_services(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
