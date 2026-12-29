@@ -7,6 +7,56 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-29
+
+### Added
+
+- Add local Custom-mode charge and discharge schedules and one-off Storm Warning
+  charging windows, with calendars, controls and Home Assistant actions. The
+  integration reads the device's settings back after writes and skips confirmed
+  unchanged settings. [Upstream PR #39](https://github.com/csoscd/ha-solarvault/pull/39)
+- Expose the highest and lowest battery cell temperatures and voltages, the
+  scheduled charging power and the Ethernet MAC address reported by the SolarVault.
+- Show live state of charge, charging power and discharging power for each
+  BP2500 expansion battery that responds to the local MQTT battery poll.
+  Thanks to csoscd for the original implementation. [Upstream PR #38](https://github.com/csoscd/ha-solarvault/pull/38)
+- Add optional local HTTP polling for the HTO906A SmartMeter 1P with nine
+  single-phase measurement and energy sensors. The option is disabled by default
+  and shares the existing SmartMeter poll interval.
+- Add the Auto-Aus Insel Timer with the four Jackery app choices and a
+  selector that follows the device-reported `offGridTime` state.
+- Add disabled-by-default measured total battery charge/discharge sensors from
+  Type-106 samples. Keep the existing calculated totals and label both sources
+  clearly. [Upstream PR #43](https://github.com/csoscd/ha-solarvault/pull/43)
+
+### Changed
+
+- Reduce repeated child listener scans, device lookups and shallow copies
+  during MQTT updates while keeping entity reporting and attributes intact.
+- Reduce synchronous work in the optional Protocol Observer for known MQTT
+  messages and sampled captures. Preserve discovery counters, storage formats
+  and sampling intervals.
+- Rename `offGridDown` from the misleading grid-outage fallback label to
+  Auto-Aus Insel and use the statically identified type-108/cmd-121 path for
+  both off-grid shutdown settings. Correct the reported timer sensor to
+  seconds based on the firmware's minute-valued status field.
+- The `maxOutPw` number uses the reported `maxInvStdPw` as its upper limit when
+  available, with 2500 W as the initial fallback until a valid limit arrives.
+  [Upstream PR #43](https://github.com/csoscd/ha-solarvault/pull/43)
+
+### Fixed
+
+- Child reports with `commState=0` no longer refresh last-seen. Partial reports
+  inherit the cached offline state, and an explicit online report restores
+  freshness. [Upstream PR #43](https://github.com/csoscd/ha-solarvault/pull/43)
+
+### Removed
+
+- Withdraw the two experimental performance options from the development
+  branch. MQTT three-phase meters expose the full attribute set and entity
+  reporting keeps its existing cadence. Previously saved settings for these
+  options are ignored.
+
 ## [3.2.0-rc.2] - 2026-12-26
 
 ### Added
