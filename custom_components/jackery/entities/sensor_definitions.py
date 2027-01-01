@@ -1162,6 +1162,14 @@ SUBDEVICE_SENSORS: dict[str, dict[str, ChildSensorConfig]] = {
 }
 
 BATTERY_PACK_SENSORS: dict[str, ChildSensorConfig] = {
+    "cell_temperature": {
+        "key": "cellTemp",
+        "unit": UnitOfTemperature.CELSIUS,
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "icon": "mdi:thermometer",
+        "scale": 0.1,
+    },
     "soc": {
         "key": "batSoc",
         "unit": PERCENTAGE,

@@ -2739,12 +2739,14 @@ class JackeryBatteryPackSensor(JackerySubDeviceSensor):
             sensor_group="expansion_battery",
         )
         self._measurement_key = config["key"]
+        self._measurement_scale = config.get("scale", 1)
         self._attr_native_value = self._value_at(time.time())
         self._attr_available = self._attr_native_value is not None
 
     def _value_at(self, now: float) -> float | None:
         sample = self._coordinator._runtime_state.battery_packs.get(self._plug_sn)
-        return sample.value(self._measurement_key, now, OFFLINE_TIMEOUT) if sample is not None else None
+        value = sample.value(self._measurement_key, now, OFFLINE_TIMEOUT) if sample is not None else None
+        return value * self._measurement_scale if value is not None else None
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

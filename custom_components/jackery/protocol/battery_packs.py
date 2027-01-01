@@ -16,6 +16,17 @@ def _measurement(value: Any) -> float | None:
     return number if math.isfinite(number) and number >= 0 else None
 
 
+def _temperature(value: Any) -> float | None:
+    """Accept finite JSON temperatures, including values below zero Celsius."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+    return number if math.isfinite(number) else None
+
+
 @dataclass(frozen=True, slots=True)
 class BatteryPackReport:
     """Keep the wire row alongside the validated measurements."""
@@ -38,6 +49,7 @@ def parse_battery_pack(row: dict[str, Any]) -> BatteryPackReport | None:
         "batSoc": soc if soc is not None and soc <= 100 else None,
         "inPw": _measurement(row.get("inPw")),
         "outPw": _measurement(row.get("outPw")),
+        "cellTemp": _temperature(row.get("cellTemp")),
     }
     if all(value is None for value in values.values()):
         return None

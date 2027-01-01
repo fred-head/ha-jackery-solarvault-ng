@@ -465,7 +465,7 @@ def test_type23_smartmeter_energy_contract_accepts_supported_subtypes(
 def test_type101_battery_pack_fields_are_known_in_their_own_context() -> None:
     body = {"cmd": 110, "devType": 1, "batteryPacks": [
         {"deviceSn": "SYNTHETIC-BP2500", "devType": 1, "subType": 0, "commState": 1,
-         "batSoc": 4, "inPw": 9, "outPw": 0},
+         "batSoc": 4, "inPw": 9, "outPw": 0, "cellTemp": 274},
     ]}
     state = ProtocolDiscoveryState()
     _observe(state, message_type=101, body=body)
@@ -473,6 +473,27 @@ def test_type101_battery_pack_fields_are_known_in_their_own_context() -> None:
 
     _observe(state, message_type=102, body={"batteryPacks": body["batteryPacks"]})
     assert state.snapshot().structures[0].key.unknown_field_count == 1
+
+
+def test_type101_battery_pack_cell_temperature_requires_numeric_value() -> None:
+    """Cell temperature is known for this child and validated as numeric."""
+    state = ProtocolDiscoveryState()
+    body = {
+        "cmd": 110,
+        "devType": 1,
+        "batteryPacks": [{
+            "deviceSn": "SYNTHETIC-BP2500",
+            "devType": 1,
+            "subType": 0,
+            "commState": 1,
+            "cellTemp": "274",
+        }],
+    }
+
+    _observe(state, message_type=101, body=body)
+
+    assert state.snapshot().structures[0].key.unknown_field_count == 0
+    assert state.snapshot().structures[0].key.type_mismatches == (("cellTemp", "string"),)
 
 
 def test_shelly_type101_unknown_child_field_stays_visible() -> None:

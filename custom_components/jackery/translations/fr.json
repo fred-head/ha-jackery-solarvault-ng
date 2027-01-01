@@ -555,6 +555,9 @@
             "plug_energy": {
                 "name": "Énergie de la prise connectée"
             },
+            "expansion_battery_cell_temperature": {
+                "name": "Température de cellule"
+            },
             "expansion_battery_soc": {
                 "name": "État de charge"
             },
