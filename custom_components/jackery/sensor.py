@@ -7,7 +7,12 @@ import random
 import time
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import (
+    RestoreSensor,
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -2092,7 +2097,35 @@ class JackeryWorkModeSensor(SensorEntity):
         return attributes
 
 
-class JackerySensor(SensorEntity):
+class JackeryRestoreSensor(RestoreSensor):
+    """Restore cumulative MQTT energy values without reviving live readings."""
+
+    async def async_added_to_hass(self) -> None:
+        """Restore a prior total before coordinator data can update the entity."""
+        await super().async_added_to_hass()
+        state_class = self._attr_state_class
+        if state_class not in (
+            SensorStateClass.TOTAL,
+            SensorStateClass.TOTAL_INCREASING,
+        ) or getattr(self, "_attr_native_value", None) is not None:
+            return
+
+        last_sensor_data = await self.async_get_last_sensor_data()
+        if last_sensor_data is None or last_sensor_data.native_value is None:
+            return
+        try:
+            restored_value = float(last_sensor_data.native_value)
+        except (TypeError, ValueError, OverflowError):
+            return
+        if not math.isfinite(restored_value):
+            return
+        if state_class is SensorStateClass.TOTAL_INCREASING and restored_value < 0:
+            return
+
+        self._attr_native_value = restored_value
+
+
+class JackerySensor(JackeryRestoreSensor):
     """Jackery Sensor."""
     # These entities expose numeric measurements and textual/enum states.
     _attr_native_value: float | str | None
@@ -2384,7 +2417,7 @@ class JackerySensor(SensorEntity):
         return attrs
 
 
-class JackerySubDeviceSensor(SensorEntity):
+class JackerySubDeviceSensor(JackeryRestoreSensor):
     """Jackery Smart Plug / CT Sub-device Sensor."""
 
     _attr_native_value: float | str | None
