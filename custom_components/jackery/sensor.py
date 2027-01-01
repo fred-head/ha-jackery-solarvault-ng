@@ -5,6 +5,7 @@ import logging
 import math
 import random
 import time
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import (
@@ -2100,6 +2101,9 @@ class JackeryWorkModeSensor(SensorEntity):
 class JackeryRestoreSensor(RestoreSensor):
     """Restore cumulative MQTT energy values without reviving live readings."""
 
+    # Concrete subclasses may also expose textual sensor states.
+    _attr_native_value: float | str | None
+
     async def async_added_to_hass(self) -> None:
         """Restore a prior total before coordinator data can update the entity."""
         await super().async_added_to_hass()
@@ -2111,10 +2115,13 @@ class JackeryRestoreSensor(RestoreSensor):
             return
 
         last_sensor_data = await self.async_get_last_sensor_data()
-        if last_sensor_data is None or last_sensor_data.native_value is None:
+        if last_sensor_data is None:
+            return
+        last_value = last_sensor_data.native_value
+        if not isinstance(last_value, (str, int, float, Decimal)):
             return
         try:
-            restored_value = float(last_sensor_data.native_value)
+            restored_value = float(last_value)
         except (TypeError, ValueError, OverflowError):
             return
         if not math.isfinite(restored_value):

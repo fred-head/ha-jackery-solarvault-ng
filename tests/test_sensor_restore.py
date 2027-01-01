@@ -1,5 +1,6 @@
 """Restoration of cumulative MQTT energy sensor values."""
 
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -80,12 +81,12 @@ async def test_current_zero_value_is_not_replaced(coordinator, last_sensor_data)
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "restored_value",
-    [None, "not a number", float("nan"), float("inf"), -1],
+    [None, date(2027, 1, 1), "not a number", float("nan"), float("inf"), -1],
 )
 async def test_invalid_restored_energy_is_ignored(
     coordinator, last_sensor_data, restored_value
 ):
-    """Ignore absent, malformed, non-finite, and impossible increasing totals."""
+    """Ignore absent, non-numeric, malformed, and impossible increasing totals."""
     sensor = JackerySensor("solar_energy", coordinator, "ENTRY")
     last_sensor_data(sensor, restored_value)
 
