@@ -7,6 +7,11 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+### Added
+
+- Expose the per-pack cell temperature reported by Type-101 `batteryPacks`
+  telemetry when the `cellTemp` field is present.
+
 ### Changed
 
 - The `maxFeedGrid` number uses the reported `maxInvStdPw` as its upper limit

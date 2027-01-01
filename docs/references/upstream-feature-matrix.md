@@ -39,6 +39,10 @@ readings expire while the energy counters retain their availability. The migrati
 sensor IDs. Upstream reported a hardware test on a SolarVault 3 Pro Max with
 two BP2500 packs. NG validation uses automated tests. [csoscd PR #38](https://github.com/csoscd/ha-solarvault/pull/38)
 
+| Feature | Classification relative to both upstreams | NG decision / evidence |
+| --- | --- | --- |
+| Per-pack `cellTemp` sensor from Type-101 `batteryPacks` | LOCAL_ONLY | Added as a live measurement using the existing `cellTemp` tenths-of-a-degree scaling. A public third-party implementation also maps per-pack `cellTemp` to Celsius, but NG has no real-device capture; coverage here is synthetic. [Reference implementation test](https://github.com/Bigdaddy1990/jackery_solarvault/blob/333da10f4e09d71aa605d2e295094365fc82bf36/tests/test_mqtt_pack_nested_measurements.py) |
+
 ## Community PR #35 (HTO906A HTTP)
 
 The optional HTO906A polling from [csoscd PR #35](https://github.com/csoscd/ha-solarvault/pull/35)

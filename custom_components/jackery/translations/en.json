@@ -555,6 +555,9 @@
             "plug_energy": {
                 "name": "Smart plug energy"
             },
+            "expansion_battery_cell_temperature": {
+                "name": "Cell temperature"
+            },
             "expansion_battery_soc": {
                 "name": "State of charge"
             },
