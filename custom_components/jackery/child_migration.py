@@ -292,7 +292,25 @@ def migrate_child_identities(
     http_keys = set(SMARTMETER_HTTP_SENSOR_CONFIGS)
 
     devices, entities = dr.async_get(hass), er.async_get(hass)
-    own_entities = list(er.async_entries_for_config_entry(entities, entry.entry_id))
+    own_entities = []
+    for entity in er.async_entries_for_config_entry(entities, entry.entry_id):
+        parsed = parse_child_unique_id(entity.unique_id)
+        if (
+            entity.platform == DOMAIN
+            and entity.domain == "sensor"
+            and parsed is not None
+            and parsed[0] == host
+            and parsed[2:] == ("battery", "celltemperature")
+        ):
+            # This was exposed by 3.3.0-rc.1 without real Type-101 evidence.
+            # Remove only the exact host-owned registry row when upgrading.
+            _LOGGER.info(
+                "Removing unverified per-pack temperature entity %s",
+                entity.entity_id,
+            )
+            entities.async_remove(entity.entity_id)
+            continue
+        own_entities.append(entity)
     referenced = {entity.device_id for entity in own_entities if entity.device_id}
     by_device: dict[str, str] = {}
     child_devices: dict[str, list[dr.DeviceEntry]] = {}

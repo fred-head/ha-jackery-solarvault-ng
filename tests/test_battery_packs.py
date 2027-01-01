@@ -9,7 +9,6 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.jackery import DOMAIN
 from custom_components.jackery import sensor as sensor_module
 from custom_components.jackery.identity import child_device_identifier, child_unique_id
-from custom_components.jackery.protocol.battery_packs import parse_battery_pack
 from custom_components.jackery.sensor import OFFLINE_TIMEOUT
 
 from .test_multi_instance_identity import HOSTS, coordinator_for, report
@@ -23,21 +22,6 @@ OTHER_PACK = "TEST-BP2500-B"
 def pack(serial=PACK, **measurements):
     # Shape and sample SOC/power from csoscd's published Type-101 hardware example.
     return {"deviceSn": serial, "devType": 1, "subType": 0, "commState": 1, **measurements}
-
-
-@pytest.mark.parametrize(("raw", "expected"), [(-52, -52.0), (0, 0.0), (274, 274.0)])
-def test_pack_parser_accepts_finite_signed_cell_temperature(raw, expected):
-    """The wire value is numeric tenths Celsius and may be below zero."""
-    report = parse_battery_pack(pack(cellTemp=raw))
-
-    assert report is not None
-    assert report.values["cellTemp"] == expected
-
-
-@pytest.mark.parametrize("raw", [True, "274", float("nan"), float("inf")])
-def test_pack_parser_rejects_invalid_cell_temperature_without_other_values(raw):
-    """Invalid temperature data alone does not make a battery pack live."""
-    assert parse_battery_pack(pack(cellTemp=raw)) is None
 
 
 def live(coordinator, *packs):
@@ -63,7 +47,7 @@ def state(hass, key, *, host=HOSTS[0], serial=PACK):
 async def test_live_and_energy_entities_join_the_same_device(hass, setup_hosts, live_first):
     entry = (await setup_hosts((HOSTS[0],)))[HOSTS[0]]
     coordinator = coordinator_for(hass, entry)
-    live_report = pack(batSoc=4, inPw=9, outPw=0, cellTemp=274)
+    live_report = pack(batSoc=4, inPw=9, outPw=0)
     if live_first:
         live(coordinator, live_report)
         await hass.async_block_till_done()
@@ -81,11 +65,8 @@ async def test_live_and_energy_entities_join_the_same_device(hass, setup_hosts, 
     charged = entity(hass, "chargeenergy")
     assert float(state(hass, "chargepower")) == 9
     assert float(state(hass, "dischargepower")) == 0
-    assert float(state(hass, "celltemperature")) == pytest.approx(27.4)
     assert float(state(hass, "chargeenergy")) == pytest.approx(1.96)
-    for key in (
-        "soc", "chargepower", "dischargepower", "celltemperature", "dischargeenergy"
-    ):
+    for key in ("soc", "chargepower", "dischargepower", "dischargeenergy"):
         assert entity(hass, key).device_id == charged.device_id
     device = dr.async_get(hass).async_get(charged.device_id)
     assert device.identifiers == {(DOMAIN, child_device_identifier(HOSTS[0], PACK))}
@@ -99,19 +80,6 @@ async def test_live_and_energy_entities_join_the_same_device(hass, setup_hosts, 
     await hass.async_block_till_done()
     assert entity(hass, "chargeenergy").entity_id == charged.entity_id
     assert entity(hass, "chargepower").device_id == charged.device_id
-    assert float(state(hass, "celltemperature")) == pytest.approx(27.4)
-
-
-async def test_temperature_only_pack_report_creates_scaled_sensor(hass, setup_hosts):
-    """A valid per-pack temperature is exposed even without SOC telemetry."""
-    entry = (await setup_hosts((HOSTS[0],)))[HOSTS[0]]
-    coordinator = coordinator_for(hass, entry)
-
-    live(coordinator, pack(cellTemp=-52))
-    await hass.async_block_till_done()
-
-    assert float(state(hass, "celltemperature")) == pytest.approx(-5.2)
-    assert state(hass, "soc") == "unavailable"
 
 
 async def test_pack_freshness_idle_zero_disconnect_and_recovery(hass, setup_hosts, monkeypatch):
@@ -124,17 +92,14 @@ async def test_pack_freshness_idle_zero_disconnect_and_recovery(hass, setup_host
     await hass.async_block_till_done()
     assert float(state(hass, "chargepower")) == 250
     assert float(state(hass, "dischargepower", serial=OTHER_PACK)) == 120
-    assert state(hass, "celltemperature") == "unavailable"
 
     clock.now += 1
-    live(coordinator, pack(batSoc=0, cellTemp=0))
+    live(coordinator, pack(batSoc=0))
     assert float(state(hass, "soc")) == 0
     assert float(state(hass, "chargepower")) == float(state(hass, "dischargepower")) == 0
-    assert float(state(hass, "celltemperature")) == 0
 
     live(coordinator, pack(commState=0), pack(OTHER_PACK, batSoc=49, outPw=77))
     assert state(hass, "chargepower") == "unavailable"
-    assert state(hass, "celltemperature") == "unavailable"
     assert float(state(hass, "chargeenergy")) == pytest.approx(1.96)
     assert float(state(hass, "dischargepower", serial=OTHER_PACK)) == 77
 
@@ -148,14 +113,12 @@ async def test_pack_freshness_idle_zero_disconnect_and_recovery(hass, setup_host
     clock.now += 1
     coordinator._update_subdevice_availability()
     assert state(hass, "soc") == state(hass, "soc", serial=OTHER_PACK) == "unavailable"
-    assert state(hass, "celltemperature") == "unavailable"
     energy(coordinator)
     assert state(hass, "soc") == "unavailable"
     assert float(state(hass, "chargeenergy")) == pytest.approx(1.96)
 
-    live(coordinator, pack(batSoc=2, cellTemp=273))
+    live(coordinator, pack(batSoc=2))
     assert float(state(hass, "soc")) == 2
-    assert float(state(hass, "celltemperature")) == pytest.approx(27.3)
     assert state(hass, "soc", serial=OTHER_PACK) == "unavailable"
 
 

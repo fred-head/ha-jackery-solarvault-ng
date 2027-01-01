@@ -41,7 +41,7 @@ two BP2500 packs. NG validation uses automated tests. [csoscd PR #38](https://gi
 
 | Feature | Classification relative to both upstreams | NG decision / evidence |
 | --- | --- | --- |
-| Per-pack `cellTemp` sensor from Type-101 `batteryPacks` | LOCAL_ONLY | Added as a live measurement using the existing `cellTemp` tenths-of-a-degree scaling. A public third-party implementation also maps per-pack `cellTemp` to Celsius, but NG has no real-device capture; coverage here is synthetic. [Reference implementation test](https://github.com/Bigdaddy1990/jackery_solarvault/blob/333da10f4e09d71aa605d2e295094365fc82bf36/tests/test_mqtt_pack_nested_measurements.py) |
+| Per-pack `cellTemp` sensor from Type-101 `batteryPacks` | UNKNOWN | Not exposed by NG pending a real Type-101 hardware capture. Official upstream maps `cellTemp` only for the main SolarVault sensor; csoscd's BP2500 support covers SOC and charge/discharge power. A third-party test contains a per-pack example, but does not establish observed device behavior. |
 
 ## Community PR #35 (HTO906A HTTP)
 

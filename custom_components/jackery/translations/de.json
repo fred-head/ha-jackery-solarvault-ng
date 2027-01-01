@@ -555,9 +555,6 @@
             "plug_energy": {
                 "name": "Steckdosenenergie"
             },
-            "expansion_battery_cell_temperature": {
-                "name": "Zelltemperatur"
-            },
             "expansion_battery_soc": {
                 "name": "Ladezustand"
             },
