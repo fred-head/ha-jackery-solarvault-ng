@@ -7,6 +7,11 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+### Removed
+
+- Withdraw the unverified BP2500 per-pack cell temperature sensor until a real
+  Type-101 hardware capture confirms that expansion packs report `cellTemp`.
+
 ## [3.3.0-rc.1] - 2027-01-01
 
 ### Added

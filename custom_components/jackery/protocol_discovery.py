@@ -138,9 +138,7 @@ _CHILD_COLLECTOR_FIELDS: Final = _CHILD_COMMON_FIELDS | frozenset(
     {"inPw", "outPw", "wip"}
 )
 _CHILD_EXPANSION_FIELDS: Final = _CHILD_COMMON_FIELDS | frozenset({"inEgy", "outEgy"})
-_CHILD_BATTERY_PACK_FIELDS: Final = _CHILD_COMMON_FIELDS | frozenset(
-    {"batSoc", "inPw", "outPw", "cellTemp"}
-)
+_CHILD_BATTERY_PACK_FIELDS: Final = _CHILD_COMMON_FIELDS | frozenset({"batSoc", "inPw", "outPw"})
 _TYPE23_SMARTMETER_FIELDS: Final = _CHILD_COMMON_FIELDS | frozenset(
     {
         "tPhaseEgy", "tnPhaseEgy", "aPhaseEgy", "bPhaseEgy", "cPhaseEgy",
@@ -218,7 +216,6 @@ _CHILD_EXPECTED_TYPES: Final[dict[str, str | frozenset[str]]] = {
     "switchSta": "integer", "sysSwitch": "integer",
     "funForm": "integer", "schePhase": "integer",
     "batSoc": _NUMERIC_TYPES,
-    "cellTemp": _NUMERIC_TYPES,
     **dict.fromkeys(_ENERGY_NUMERIC_FIELDS, _NUMERIC_TYPES),
 }
 _EXPECTED_ENVELOPE_TYPES: Final = {"type": "integer", "body": "object"}
