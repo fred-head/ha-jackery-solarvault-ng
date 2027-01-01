@@ -1,6 +1,10 @@
 """Tests for JackeryDataCoordinator._handle_message MQTT routing and cache logic."""
 import json
+from types import SimpleNamespace
 
+import pytest
+
+from custom_components.jackery import sensor as sensor_module
 from tests.conftest import FakeMqttMsg
 
 TOPIC_STATUS = "hb/device/TESTSN001/status"
@@ -10,6 +14,44 @@ TOPIC_EVENT = "hb/device/TESTSN001/event"
 def send(coord, topic: str, payload: dict) -> None:
     """Helper: inject a JSON MQTT message into the coordinator."""
     coord._handle_message(FakeMqttMsg(topic, json.dumps(payload)))
+
+
+@pytest.mark.parametrize("message_type", [23, 101, 102, 106, 107])
+@pytest.mark.parametrize("shape", ["nested", "flat"])
+def test_empty_known_message_body_does_not_refresh_host(
+    coordinator,
+    monkeypatch,
+    message_type,
+    shape,
+):
+    clock = SimpleNamespace(now=1001.0)
+    monkeypatch.setattr(sensor_module, "time", SimpleNamespace(time=lambda: clock.now))
+    coordinator._runtime_state.last_update_time = 1000.0
+    coordinator._runtime_state.start_time = 1000.0
+    if shape == "nested":
+        payload = {"type": message_type, "body": {}}
+    else:
+        payload = {"type": message_type, "messageId": 9, "ts": 1000}
+
+    send(coordinator, TOPIC_STATUS, payload)
+
+    assert coordinator._data_cache == {}
+    assert coordinator._last_update_time == 1000.0
+    assert not coordinator._ever_received
+    assert coordinator.add_entities_callback is None
+
+
+def test_zero_valued_field_is_not_an_empty_body(coordinator, monkeypatch):
+    clock = SimpleNamespace(now=1001.0)
+    monkeypatch.setattr(sensor_module, "time", SimpleNamespace(time=lambda: clock.now))
+    coordinator._runtime_state.last_update_time = 1000.0
+    coordinator._runtime_state.start_time = 1000.0
+
+    send(coordinator, TOPIC_STATUS, {"type": 106, "body": {"pvPw": 0}})
+
+    assert coordinator._last_update_time == 1001.0
+    assert coordinator._ever_received
+    assert coordinator._power_106_samples["pvPw"] == (0, 1001.0)
 
 
 # ---------------------------------------------------------------------------
