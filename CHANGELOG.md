@@ -7,6 +7,11 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+### Changed
+
+- The `maxFeedGrid` number uses the reported `maxInvStdPw` as its upper limit
+  when available, with 2500 W as the initial fallback. [Upstream PR #46](https://github.com/csoscd/ha-solarvault/pull/46)
+
 ## [3.2.0] - 2026-12-29
 
 ### Added

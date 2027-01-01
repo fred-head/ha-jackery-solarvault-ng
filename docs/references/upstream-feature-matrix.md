@@ -10,6 +10,14 @@
 
 See [csoscd PR #43](https://github.com/csoscd/ha-solarvault/pull/43).
 
+## Community PR #46 (v2.10.1)
+
+| Feature | Classification relative to csoscd | NG decision |
+| --- | --- | --- |
+| Dynamic `maxFeedGrid` upper bound | COMMUNITY_ONLY | Ported: use `maxInvStdPw` when it is a finite positive report; begin at the 2500 W fallback and retain the last valid bound when reports are missing or invalid. |
+
+See [csoscd PR #46](https://github.com/csoscd/ha-solarvault/pull/46).
+
 ## Community PR #39 follow-up
 
 | Feature | Classification relative to csoscd | NG decision |

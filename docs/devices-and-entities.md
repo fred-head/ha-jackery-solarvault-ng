@@ -185,7 +185,7 @@ has a separate control entity.
 | Set discharge limit | Number | <code>socDischgLimit</code> | 5–49%, step 1; device bounds can override | — | Sets the battery discharge limit; device-reported bounds can override the default range. |
 | Default output power | Number | <code>defaultPw</code> | 0–200 W, step 10 | — | Sets default output power for Custom mode. |
 | Maximum power to home grid | Number | <code>maxOutPw</code> | 0–2500 W, step 10; upper limit follows <code>maxInvStdPw</code> when reported | — | Sets the SolarVault OnGrid AC output limit. This is separate from the public-grid export limit. |
-| Maximum export to public grid | Number | <code>maxFeedGrid</code> | 0–2500 W, step 10 | — | Sets the public-grid export limit. This is separate from the SolarVault OnGrid AC output limit. |
+| Maximum export to public grid | Number | <code>maxFeedGrid</code> | 0–2500 W, step 10; upper limit follows <code>maxInvStdPw</code> when reported | — | Sets the public-grid export limit. This is separate from the SolarVault OnGrid AC output limit. |
 | Automatic standby allowed | Switch | <code>isAutoStandby</code> | Codes 0, 1 | Off; On | Enables or disables automatic standby. |
 | Backup power switch | Switch | <code>swEps</code> | Codes 0, 1 | Off; On | Turns the backup/EPS output on or off. |
 | Off-grid Auto Shutdown Timer | Select | <code>offGridTime</code> | 2, 8, 12, 24 hours | 2 hours; 8 hours; 12 hours; 24 hours | Sets the automatic off-grid shutdown duration. The selector remains visible when Auto-Aus Insel is off; changing it is rejected until the switch is enabled. |

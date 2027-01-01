@@ -340,6 +340,17 @@ async def test_max_out_power_uses_device_reported_inverter_limit(commands):
     assert_publish(commands, envelope(1, {"cmd": 5, "rc": 1, "maxOutPw": 1200}))
 
 
+async def test_max_feed_grid_uses_device_reported_inverter_limit(commands):
+    e = entity_for(commands, "maxFeedGrid")
+    receive(commands.c, 2, {"maxInvStdPw": 1200, "maxFeedGrid": 260})
+
+    assert e.native_max_value == 1200
+    assert e.native_value == 260
+
+    await e.async_set_native_value(260)
+    assert_publish(commands, envelope(1, {"cmd": 5, "rc": 1, "maxFeedGrid": 260}))
+
+
 @pytest.mark.parametrize("field", ["autoStandby", "workModel"])
 async def test_invalid_select_no_publish_or_optimistic_write(commands, field):
     e = entity_for(commands, field)

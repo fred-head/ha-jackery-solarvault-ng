@@ -114,6 +114,35 @@ class TestDynamicBoundsUpdate:
 
         assert entity._attr_native_max_value == 2500.0
 
+    def test_max_feed_grid_uses_device_reported_inverter_limit(self):
+        entity = self._make_number("maxFeedGrid")
+        assert NUMBERS["maxFeedGrid"].get("max_key") == "maxInvStdPw"
+
+        entity._update_from_coordinator({"maxInvStdPw": 1200, "maxFeedGrid": 260})
+        assert entity._attr_native_max_value == 1200.0
+        assert entity._attr_native_value == 260.0
+
+        entity._update_from_coordinator({"maxInvStdPw": 2500})
+        assert entity._attr_native_max_value == 2500.0
+
+    @pytest.mark.parametrize(
+        "reported_max",
+        [None, True, 0, -1, float("nan"), float("inf"), "not-a-number"],
+    )
+    def test_max_feed_grid_ignores_invalid_device_limit(self, reported_max):
+        entity = self._make_number("maxFeedGrid")
+        entity._update_from_coordinator({"maxInvStdPw": 1200})
+
+        entity._update_from_coordinator({"maxInvStdPw": reported_max})
+
+        assert entity._attr_native_max_value == 1200.0
+
+    def test_max_feed_grid_without_device_limit_keeps_2500_fallback(self):
+        entity = self._make_number("maxFeedGrid")
+        entity._update_from_coordinator({"maxFeedGrid": 800})
+
+        assert entity._attr_native_max_value == 2500.0
+
     def test_value_updated_from_data(self):
         entity = self._make_number("socChgLimit")
         entity._update_from_coordinator({"socChgLimit": 75})
