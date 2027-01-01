@@ -28,6 +28,10 @@ _CHILD_ARRAY_KEYS: tuple[str, ...] = (
     "batteryPacks",
 )
 
+# These message types can be empty while Jackery is reconnecting or polling.
+# They carry no telemetry in that case and must not refresh host freshness.
+_EMPTY_BODY_IGNORED_MESSAGE_TYPES: tuple[int, ...] = (23, 101, 102, 106, 107)
+
 
 class MessageRoute(StrEnum):
     """Coordinator mutation branch selected for a parsed message."""
@@ -188,6 +192,8 @@ def parse_envelope(payload: str | bytes) -> ParsedEnvelope | None:
         flat_body = extract_flat_body(raw_data)
         body = flat_body if flat_body else {}
     if not isinstance(body, dict):
+        return None
+    if message_type in _EMPTY_BODY_IGNORED_MESSAGE_TYPES and not body:
         return None
 
     return ParsedEnvelope(
