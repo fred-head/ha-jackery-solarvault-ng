@@ -71,6 +71,7 @@ NUMBERS: dict[str, NumberConfig] = {
     # maxFeedGrid: public grid export cap — limits how much power the SolarVault
     # may export to the PUBLIC electricity grid (not the house AC bus).
     # App "Einspeiseleistungsgrenze", 0–2500 W in 10 W steps.
+    # Use the same device-reported inverter limit as maxOutPw; retain 2500 W fallback.
     # Confirmed writable via cmd=5 (device acks with cmd=107).
     # Distinct from maxOutPw, which limits the house AC output power.
     # Effect only visible when the device is actually exporting to the public grid;
@@ -78,6 +79,7 @@ NUMBERS: dict[str, NumberConfig] = {
     "maxFeedGrid": {
         "translation_key": "max_feed_grid_power",
         "min": 0, "max": 2500, "step": 10,
+        "max_key": "maxInvStdPw",
         "unit": UnitOfPower.WATT, "optimistic": True,
     },
 }
