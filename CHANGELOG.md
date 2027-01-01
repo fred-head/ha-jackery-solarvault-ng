@@ -7,6 +7,8 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+## [3.3.0-rc.2] - 2027-01-01
+
 ### Removed
 
 - Withdraw the unverified BP2500 per-pack cell temperature sensor until a real
