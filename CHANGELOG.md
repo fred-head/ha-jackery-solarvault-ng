@@ -7,6 +7,8 @@ Changes in **Unreleased** are planned for a future release.
 
 ## [Unreleased]
 
+## [3.3.0-rc.1] - 2027-01-01
+
 ### Added
 
 - Expose the per-pack cell temperature reported by Type-101 `batteryPacks`
@@ -16,6 +18,14 @@ Changes in **Unreleased** are planned for a future release.
 
 - The `maxFeedGrid` number uses the reported `maxInvStdPw` as its upper limit
   when available, with 2500 W as the initial fallback. [Upstream PR #46](https://github.com/csoscd/ha-solarvault/pull/46)
+
+### Fixed
+
+- Ignore empty Type-23, Type-101, Type-102, Type-106 and Type-107 message bodies
+  so they do not replace telemetry or refresh host freshness during polling or
+  reconnects.
+- Restore cumulative energy sensor values after a Home Assistant restart while
+  keeping live measurements dependent on fresh device telemetry.
 
 ## [3.2.0] - 2026-12-29
 
